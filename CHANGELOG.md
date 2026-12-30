@@ -13,8 +13,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Interactive Queue Manager:** Actions to remove items from the queue or prioritize folders (*Move to Top*) directly from the Side Panel Queue tab.
 - **Dashboard & Storage Charts (Treemap / Bar Chart):** Full-page Dashboard with *Top Space Hogs* visualizations to spot the largest storage consumers at a glance.
 - **Scan Snapshots & History:** Store dated scan snapshots in `chrome.storage.local` to compare folder size growth over time.
-- **Desktop Notifications (`chrome.notifications`):** Automatic notification when the entire queue finishes scanning (`All folders scanned`).
 - **Offline Export & `includeAncestors` Option:** Read directly from `browser.storage.local` snapshots so CSV/JSON export works even when the Google Drive tab is inactive or closed.
+
+## [0.2.0] - 2026-12-31
+
+### Added
+- **Desktop Notifications (`chrome.notifications`):** Notify when a Drive scan completes, with a toggle in Side Panel settings and click-to-focus Drive tab support (`3335ca3`).
 
 ## [0.1.0] - 2026-12-31
 
@@ -27,5 +31,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Progress Persistence & Export:** Automatic state persistence via `chrome.storage.local` and one-click **CSV** / **JSON** report downloads.
 - **Engineering & Release Infrastructure:** GitHub Actions CI, Changesets versioning, tag-driven GitHub Releases, and `AGENTS.md` guidelines.
 
-[Unreleased]: https://github.com/ledihildawan/gdrive-size-crawler/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/ledihildawan/gdrive-size-crawler/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/ledihildawan/gdrive-size-crawler/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/ledihildawan/gdrive-size-crawler/releases/tag/v0.1.0
