@@ -3,8 +3,14 @@ name: CI
 on:
   push:
     branches: [main]
+    paths-ignore:
+      - '**.md'
+      - '.changeset/**'
   pull_request:
     branches: [main]
+    paths-ignore:
+      - '**.md'
+      - '.changeset/**'
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -33,10 +39,7 @@ jobs:
       - name: Typecheck (svelte-check)
         run: pnpm check
 
-      - name: Build extension
-        run: pnpm build
-
-      - name: Package extension zip
+      - name: Build & Package extension zip
         run: pnpm zip
 
       - name: Upload build artifact

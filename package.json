@@ -5,6 +5,7 @@
   "author": "ledihildawan <lhildawan@gmail.com>",
   "description": "Chrome extension to calculate unique file sizes across nested Google Drive folders with auto-scroll, side panel UI, and CSV/JSON export.",
   "type": "module",
+  "packageManager": "pnpm@10.30.3",
   "scripts": {
     "dev": "wxt",
     "dev:firefox": "wxt -b firefox",
