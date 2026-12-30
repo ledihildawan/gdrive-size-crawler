@@ -1,6 +1,7 @@
 export const APP_VERSION = '0.1.0';
 export const STORAGE_KEY = 'gdrive-crawler-state';
 export const UI_STATE_KEY = 'gdrive-crawler-ui-state';
+export const NOTIFICATIONS_KEY = 'gdrive-crawler-notifications';
 export const SCHEMA_VERSION = 1;
 export const SAVE_INTERVAL_MS = 15_000;
 
