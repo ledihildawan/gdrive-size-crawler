@@ -7,20 +7,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Added
-- Initial WXT + Svelte 5 + Vite Chrome Extension (Manifest V3) setup
-- Side Panel UI (`src/entrypoints/sidepanel/App.svelte`) with live crawler controls:
-  - Start / Pause, Skip Cooldown, Reset
-  - BFS / DFS traversal strategy switcher
-  - Auto Scroll, Auto Next Folder, Delay (min/max), and Idle Limit settings
-  - Folder URL/ID selective rescan & per-folder rescan
-  - Search, sort (`Subtree Size`, `Direct Size`, `Path A-Z`, `Status`), and Queue viewer
-  - One-click CSV and JSON export
-- Content script (`https://drive.google.com/*`) with `DriveDOM`, `FolderTree`, `FolderQueue`, and `SizeCodec`
-- Background service worker with `openPanelOnActionClick` and live toolbar badge status
-- `chrome.storage.local` persistence replacing `localStorage`
-- GitHub Actions CI & tag-based Release workflow
-
 ### Planned
 - **Multi-Account Support (`/u/0`, `/u/1`, etc.):** Isolate storage keys in `src/lib/storage.ts` per Google account profile so scan data across accounts never mixes.
 - **Interactive Folder Tree (Expand/Collapse):** Parent-child hierarchical tree view with expand/collapse controls (replacing or complementing the flat list in `App.svelte`).
@@ -30,4 +16,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Desktop Notifications (`chrome.notifications`):** Automatic notification when the entire queue finishes scanning (`All folders scanned`).
 - **Offline Export & `includeAncestors` Option:** Read directly from `browser.storage.local` snapshots so CSV/JSON export works even when the Google Drive tab is inactive or closed.
 
-[Unreleased]: https://github.com/ledihildawan/gdrive-size-crawler/compare/main...HEAD
+## [0.1.0] - 2026-12-31
+
+### Added
+- **Manifest V3 Extension Architecture:** Built with WXT, Svelte 5 (runes), Vite, and strict TypeScript.
+- **Side Panel Control Center:** Persistent Side Panel UI (`openPanelOnActionClick`) with live status badge (`IDLE`, `SCANNING`, `COOLDOWN`, `HALTED`) and toolbar badge indicators.
+- **Automated Folder Crawler:** Content script for `https://drive.google.com/*` with breadcrumb path resolution, auto-scrolling, SPA navigation, and configurable `BFS` / `DFS` traversal.
+- **Unique Size Calculation:** Direct and recursive subtree size computation with global item deduplication and multilingual size parsing (`B` through `PB`).
+- **Selective Rescan & Inspection:** Re-queue folders by URL/ID or directly from the folder list, with search, sorting (`Subtree Size`, `Direct Size`, `Path A-Z`, `Status`), and live Queue viewer.
+- **Progress Persistence & Export:** Automatic state persistence via `chrome.storage.local` and one-click **CSV** / **JSON** report downloads.
+- **Engineering & Release Infrastructure:** GitHub Actions CI, Changesets versioning, tag-driven GitHub Releases, and `AGENTS.md` guidelines.
+
+[Unreleased]: https://github.com/ledihildawan/gdrive-size-crawler/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/ledihildawan/gdrive-size-crawler/releases/tag/v0.1.0
