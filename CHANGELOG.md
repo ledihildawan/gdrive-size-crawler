@@ -22,12 +22,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - GitHub Actions CI & tag-based Release workflow
 
 ### Planned
-- **Dukungan Multi-Akun (`/u/0`, `/u/1`, dst.):** Memisahkan key penyimpanan di `src/lib/storage.ts` per profil akun agar data scan antar-akun tidak bercampur.
-- **Interactive Folder Tree (Expand/Collapse):** Tampilan hierarki pohon folder induk-anak yang dapat di-expand/collapse (menggantikan atau melengkapi flat list di `App.svelte`).
-- **Queue Manager Interaktif:** Aksi untuk menghapus item dari antrean atau memprioritaskan folder (*Move to Top*) langsung dari tab Queue di Side Panel.
-- **Dashboard & Visualisasi Grafik (Treemap / Bar Chart):** Halaman Dashboard penuh dengan grafik *Top Space Hogs* untuk melihat folder pemakan kuota terbesar secara visual.
-- **Snapshot & Riwayat Scan:** Menyimpan hasil scan per tanggal di `chrome.storage.local` untuk membandingkan pertumbuhan ukuran folder dari waktu ke waktu.
-- **Desktop Notification (`chrome.notifications`):** Notifikasi otomatis saat seluruh antrean selesai dipindai (`All folders scanned`).
-- **Export Offline & Opsi `includeAncestors`:** Membaca langsung dari snapshot `browser.storage.local` agar ekspor CSV/JSON tetap berfungsi meski tab Google Drive tidak aktif atau sudah ditutup.
+- Full-page Dashboard with interactive Folder Tree & storage charts
+- Multi-account storage isolation (`/u/0`, `/u/1`, etc.)
+- Interactive Queue Manager (remove / prioritize items)
+- Desktop notifications on scan completion
 
 [Unreleased]: https://github.com/ledihildawan/gdrive-size-crawler/compare/main...HEAD
