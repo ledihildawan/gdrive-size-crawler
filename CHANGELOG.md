@@ -22,9 +22,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - GitHub Actions CI & tag-based Release workflow
 
 ### Planned
-- Full-page Dashboard with interactive Folder Tree & storage charts
-- Multi-account storage isolation (`/u/0`, `/u/1`, etc.)
-- Interactive Queue Manager (remove / prioritize items)
-- Desktop notifications on scan completion
+- **Multi-Account Support (`/u/0`, `/u/1`, etc.):** Isolate storage keys in `src/lib/storage.ts` per Google account profile so scan data across accounts never mixes.
+- **Interactive Folder Tree (Expand/Collapse):** Parent-child hierarchical tree view with expand/collapse controls (replacing or complementing the flat list in `App.svelte`).
+- **Interactive Queue Manager:** Actions to remove items from the queue or prioritize folders (*Move to Top*) directly from the Side Panel Queue tab.
+- **Dashboard & Storage Charts (Treemap / Bar Chart):** Full-page Dashboard with *Top Space Hogs* visualizations to spot the largest storage consumers at a glance.
+- **Scan Snapshots & History:** Store dated scan snapshots in `chrome.storage.local` to compare folder size growth over time.
+- **Desktop Notifications (`chrome.notifications`):** Automatic notification when the entire queue finishes scanning (`All folders scanned`).
+- **Offline Export & `includeAncestors` Option:** Read directly from `browser.storage.local` snapshots so CSV/JSON export works even when the Google Drive tab is inactive or closed.
 
 [Unreleased]: https://github.com/ledihildawan/gdrive-size-crawler/compare/main...HEAD
