@@ -42,8 +42,8 @@ jobs:
           TAG="${GITHUB_REF_NAME}"
           VERSION="${TAG#v}"
           BODY=$(awk -v ver="$VERSION" '
-            $0 ~ "^## \\[" ver "\\]" { found=1; next }
-            found && $0 ~ "^## \\[" { exit }
+            $0 ~ "^## (\\[)?" ver "(\\]|$| )" { found=1; next }
+            found && $0 ~ "^## " { exit }
             found { print }
           ' CHANGELOG.md)
           {

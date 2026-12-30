@@ -36,23 +36,25 @@ pnpm zip           # Package extension zip (.output/*.zip)
 3. Click **Load unpacked** and select `.output/chrome-mv3`.
 4. Open [Google Drive](https://drive.google.com) and click the extension toolbar icon to open the Side Panel.
 
-## Release & Tagging Workflow
+## Release & Tagging Workflow (Changesets)
 
-This repository uses **Semantic Versioning** (`vMAJOR.MINOR.PATCH`), **Conventional Commits**, and automated **GitHub Releases** via tags:
+This repository uses **Changesets** (`@changesets/cli`), **Semantic Versioning**, and tag-based **GitHub Releases**:
 
-1. **Commit with Conventional Commits:**
-   - `feat: ...` (new feature)
-   - `fix: ...` (bug fix)
-   - `refactor: ...`, `perf: ...`, `docs: ...`, `chore: ...`, `ci: ...`
-2. **Update `CHANGELOG.md`:**
-   - Move items from `[Unreleased]` into a new `## [X.Y.Z] - YYYY-MM-DD` section and update comparison links at the bottom.
-3. **Bump version & create annotated tag:**
+1. **Record changes during development:**
    ```bash
-   pnpm version <patch|minor|major> --no-git-tag-version
-   git add package.json CHANGELOG.md
-   git commit -m "chore(release): vX.Y.Z"
-   git tag -a vX.Y.Z -m "Release vX.Y.Z"
-   git push origin main --follow-tags
+   pnpm changeset
    ```
-4. **Automated Release:**
+   Select `patch` / `minor` / `major` and write a clear summary of your change. Commit the generated `.changeset/*.md` file with your code.
+
+2. **Automatic Version PR:**
+   - Pushing `.changeset/*.md` files to `main` triggers [`.github/workflows/version-pr.yml`](.github/workflows/version-pr.yml), which opens/updates a `chore(release): version packages` PR that bumps `package.json` and updates `CHANGELOG.md`.
+   - You can also run `pnpm version-packages` locally if preferred.
+
+3. **Publish a Release (only when ready):**
+   - Merge the `chore(release): version packages` PR, pull `main`, then create and push a version tag:
+     ```bash
+     git pull origin main
+     git tag -a vX.Y.Z -m "Release vX.Y.Z"
+     git push origin vX.Y.Z
+     ```
    - Pushing a `v*.*.*` tag triggers [`.github/workflows/release.yml`](.github/workflows/release.yml), which runs `pnpm check`, packages `.output/*.zip`, extracts the matching section from `CHANGELOG.md`, and publishes a GitHub Release with the `.zip` artifact attached.
