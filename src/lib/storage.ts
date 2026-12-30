@@ -1,4 +1,5 @@
 import {
+  NOTIFICATIONS_KEY,
   SCHEMA_VERSION,
   STORAGE_KEY,
   UI_STATE_KEY,
@@ -59,6 +60,19 @@ export const Storage = {
     } catch {
       return null;
     }
+  },
+
+  async getNotificationsEnabled(): Promise<boolean> {
+    try {
+      const result = await browser.storage.local.get(NOTIFICATIONS_KEY);
+      return result[NOTIFICATIONS_KEY] !== false;
+    } catch {
+      return true;
+    }
+  },
+
+  async setNotificationsEnabled(enabled: boolean): Promise<void> {
+    await browser.storage.local.set({ [NOTIFICATIONS_KEY]: Boolean(enabled) });
   },
 
   watchUiState(callback: (state: CrawlerUiState | null) => void): () => void {

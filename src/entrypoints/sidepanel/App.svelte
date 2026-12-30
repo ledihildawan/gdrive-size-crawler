@@ -27,6 +27,7 @@
   let minDelayInput = $state<number>(1);
   let maxDelayInput = $state<number>(3);
   let idleLimitInput = $state<number>(2);
+  let notificationsEnabled = $state<boolean>(true);
 
   const isDriveConnected = $derived(driveTabId !== null);
 
@@ -156,6 +157,9 @@
   };
 
   $effect(() => {
+    void Storage.getNotificationsEnabled().then((enabled) => {
+      notificationsEnabled = enabled;
+    });
     void Storage.loadUiState().then((saved) => {
       if (saved) {
         uiState = saved;
@@ -334,6 +338,21 @@
               })}
           />
           Auto Next Folder
+        </label>
+      </div>
+
+      <div class="setting-row">
+        <label class="checkbox-label">
+          <input
+            type="checkbox"
+            checked={notificationsEnabled}
+            onchange={(e) => {
+              const checked = (e.currentTarget as HTMLInputElement).checked;
+              notificationsEnabled = checked;
+              void Storage.setNotificationsEnabled(checked);
+            }}
+          />
+          Desktop Notifications
         </label>
       </div>
 
