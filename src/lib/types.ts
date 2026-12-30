@@ -1,0 +1,167 @@
+export const APP_VERSION = '0.1.0';
+export const STORAGE_KEY = 'gdrive-crawler-state';
+export const UI_STATE_KEY = 'gdrive-crawler-ui-state';
+export const SCHEMA_VERSION = 1;
+export const SAVE_INTERVAL_MS = 15_000;
+
+export const Phase = {
+  IDLE: 'IDLE',
+  SCANNING: 'SCANNING',
+  COOLDOWN: 'COOLDOWN',
+  HALTED: 'HALTED',
+} as const;
+export type Phase = (typeof Phase)[keyof typeof Phase];
+
+export const NodeStatus = {
+  PENDING: 'PENDING',
+  SCANNING: 'SCANNING',
+  DONE: 'DONE',
+} as const;
+export type NodeStatus = (typeof NodeStatus)[keyof typeof NodeStatus];
+
+export const NodeSource = {
+  BREADCRUMB: 'breadcrumb',
+  SCAN: 'scan',
+  VISITED: 'visited',
+} as const;
+export type NodeSource = (typeof NodeSource)[keyof typeof NodeSource];
+
+export const SOURCE_RANK: Record<NodeSource, number> = {
+  [NodeSource.BREADCRUMB]: 0,
+  [NodeSource.SCAN]: 1,
+  [NodeSource.VISITED]: 2,
+};
+
+export const Strategy = {
+  BFS: 'BFS',
+  DFS: 'DFS',
+} as const;
+export type Strategy = (typeof Strategy)[keyof typeof Strategy];
+
+export const DEFAULTS = {
+  MIN_DELAY_SEC: 1,
+  MAX_DELAY_SEC: 3,
+  IDLE_LIMIT_TICKS: 2,
+  TICK_INTERVAL_MS: 1000,
+  COMPACT_THRESHOLD: 64,
+  POST_NAVIGATE_MS: 800,
+  BREADCRUMB_WAIT_MS: 200,
+} as const;
+
+export interface FolderNode {
+  id: string;
+  name: string;
+  url: string;
+  parentId: string | null;
+  fallbackPath: string;
+  items: Map<string, number>;
+  bytesTotal: number;
+  status: NodeStatus;
+  source: NodeSource;
+}
+
+export interface SerializedNode {
+  id: string;
+  name: string;
+  parentId: string | null;
+  fallbackPath: string;
+  url: string;
+  status: NodeStatus;
+  source: NodeSource;
+  items: [string, number][];
+  bytesTotal: number;
+}
+
+export interface SerializedSnapshot {
+  version: number;
+  appVersion: string;
+  strategy: Strategy;
+  graph: SerializedNode[];
+  queue: string[];
+  visited: string[];
+  globalItems: [string, number][];
+  globalBytes: number;
+  savedAt: number;
+  compacted?: boolean;
+}
+
+export interface UiFolderRow {
+  id: string;
+  name: string;
+  path: string;
+  url: string;
+  status: NodeStatus;
+  source: NodeSource;
+  displayStatus: string;
+  itemsCount: number;
+  rawBytes: number;
+  directSize: string;
+  subtreeBytes: number;
+  subtreeSize: string;
+  queuePos: number | null;
+}
+
+export interface UiQueueItem {
+  rank: number;
+  id: string;
+  name: string;
+  path: string;
+  url: string;
+}
+
+export interface CrawlerUiState {
+  running: boolean;
+  phase: Phase;
+  strategy: Strategy;
+  autoScroll: boolean;
+  autoCrawl: boolean;
+  minDelaySec: number;
+  maxDelaySec: number;
+  idleLimit: number;
+  remainingSec: number;
+  notice: string;
+  activeFolder: {
+    id: string;
+    name: string;
+    path: string;
+    url: string;
+  } | null;
+  summary: {
+    totalFolders: number;
+    completedFolders: number;
+    queueSize: number;
+    totalUniqueItems: number;
+    totalBytes: number;
+    totalSize: string;
+    totalSizeRaw: string;
+  };
+  folders: UiFolderRow[];
+  queue: UiQueueItem[];
+  updatedAt: number;
+}
+
+export type CrawlerCommand =
+  | { type: 'GET_STATE' }
+  | { type: 'START' }
+  | { type: 'STOP' }
+  | { type: 'SKIP' }
+  | { type: 'RESET' }
+  | { type: 'RESCAN'; urlOrId: string }
+  | { type: 'SET_STRATEGY'; strategy: Strategy }
+  | { type: 'SET_SCROLL'; enabled: boolean }
+  | { type: 'SET_CRAWL'; enabled: boolean }
+  | { type: 'SET_DELAY'; minSec: number; maxSec: number }
+  | { type: 'SET_IDLE_LIMIT'; seconds: number }
+  | { type: 'EXPORT_CSV'; includeAncestors?: boolean }
+  | { type: 'EXPORT_JSON'; includeAncestors?: boolean };
+
+export interface CommandResponse {
+  ok: boolean;
+  error?: string;
+  state?: CrawlerUiState;
+  exportData?: {
+    filename: string;
+    mime: string;
+    content: string;
+  };
+}

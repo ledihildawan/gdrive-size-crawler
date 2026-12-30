@@ -1,0 +1,272 @@
+export const hashText = (input: string): string => {
+  let hash = 0x811c9dc5;
+  for (let i = 0; i < input.length; i++) {
+    hash ^= input.charCodeAt(i);
+    hash = Math.imul(hash, 0x01000193);
+  }
+  return (hash >>> 0).toString(16);
+};
+
+export const escapeCsv = (value: unknown): string => {
+  const str = String(value ?? '');
+  return /[",\n\r]/.test(str) ? `"${str.replace(/"/g, '""')}"` : str;
+};
+
+export const downloadFile = (content: string, mime: string, filename: string): void => {
+  const blob = new Blob([content], { type: mime });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename;
+  link.style.display = 'none';
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(url);
+};
+
+export const extractFolderId = (input: string): string | null => {
+  if (!input || typeof input !== 'string') return null;
+  const trimmed = input.trim();
+
+  if (/^[a-zA-Z0-9_-]{10,}$/.test(trimmed) && !trimmed.includes('/')) {
+    return trimmed;
+  }
+
+  try {
+    const url = new URL(trimmed.startsWith('http') ? trimmed : `https://${trimmed}`);
+    const match = url.pathname.match(/\/folders\/([a-zA-Z0-9_-]+)/);
+    if (match?.[1]) return match[1];
+    if (url.pathname.includes('/my-drive')) return 'root';
+  } catch {
+    // not a URL
+  }
+
+  const fallback = trimmed.match(/\/folders\/([a-zA-Z0-9_-]+)/);
+  if (fallback?.[1]) return fallback[1];
+
+  if (trimmed.toLowerCase() === 'root') return 'root';
+
+  return null;
+};
+
+const DIGIT_RANGES: ReadonlyArray<[number, number]> = [
+  [0xff10, 0xff19],
+  [0x0660, 0x0669],
+  [0x06f0, 0x06f9],
+  [0x0966, 0x096f],
+];
+
+const UNIT_TABLE = [
+  {
+    mult: 1024 ** 5,
+    patterns: [
+      'petabytes?',
+      'peta\\s*bytes?',
+      'pib',
+      'pb',
+      'po',
+      'пб',
+      'пбайт',
+      'بيتابايت',
+      'پتابایت',
+      'پېټابایټ',
+      'петабайт(?:ов|а)?',
+      'ペタバイト',
+      '拍字节',
+      '페타바이트',
+    ],
+  },
+  {
+    mult: 1024 ** 4,
+    patterns: [
+      'terabytes?',
+      'tera\\s*bytes?',
+      'tib',
+      'tb',
+      'to',
+      'тб',
+      'тбайт',
+      'تيرابايت',
+      'ترابایت',
+      'تېرابایټ',
+      'терабайт(?:ов|а)?',
+      'テラバイト',
+      '太字节',
+      '테라바이트',
+      'ت\\.ب',
+    ],
+  },
+  {
+    mult: 1024 ** 3,
+    patterns: [
+      'gigabytes?',
+      'giga\\s*bytes?',
+      'gib',
+      'gb',
+      'go',
+      'гб',
+      'гбайт',
+      'جيجابايت',
+      'غيغابايت',
+      'گیگابایت',
+      'гигабайт(?:ов|а)?',
+      'ギガバイト',
+      '吉字节',
+      '기가바이트',
+      'ج\\.ب',
+      'غ\\.ب',
+    ],
+  },
+  {
+    mult: 1024 ** 2,
+    patterns: [
+      'megabytes?',
+      'mega\\s*bytes?',
+      'mib',
+      'mb',
+      'mo',
+      'мб',
+      'мбайт',
+      'ميجابايت',
+      'ميغابايت',
+      'مگابایت',
+      'мегабайт(?:ов|а)?',
+      'メガバイト',
+      '兆字节',
+      '메가바이트',
+      'م\\.ب',
+    ],
+  },
+  {
+    mult: 1024,
+    patterns: [
+      'kilobytes?',
+      'kilo\\s*bytes?',
+      'kib',
+      'kb',
+      'ko',
+      'кб',
+      'кбайт',
+      'كيلوبايت',
+      'کیلوبایت',
+      'килобайт(?:ов|а)?',
+      'キロバイト',
+      '千字节',
+      '킬로바이트',
+      'ك\\.ب',
+    ],
+  },
+  {
+    mult: 1,
+    patterns: [
+      'bytes?',
+      'octets?',
+      'bayt',
+      'baits?',
+      'bajt(?:ů|y|ów)?',
+      'байт(?:ов|а)?',
+      'بايت',
+      'بایت',
+      'バイト',
+      '字节',
+      '바이트',
+      'בייט',
+      'б',
+      'ب',
+      'o',
+      'b',
+    ],
+  },
+  {
+    mult: 1 / 8,
+    patterns: ['bits?', 'бит(?:а|ов)?', 'بت', 'ビット', '比特', '비트'],
+  },
+] as const;
+
+const COMPILED_UNITS = UNIT_TABLE.map((u) => ({
+  mult: u.mult,
+  re: new RegExp(`^(?:${u.patterns.join('|')})$`, 'i'),
+}));
+
+const SIZE_RE = new RegExp(
+  `(\\d+(?:[\\s.,]\\d+)*)\\s*(${UNIT_TABLE.flatMap((u) => u.patterns).join('|')})(?=$|[\\s.,;:!?()\\[\\]/])`,
+  'i',
+);
+
+const OUTPUT_UNITS = ['B', 'KB', 'MB', 'GB', 'TB', 'PB'] as const;
+const NUMBER_FMT = new Intl.NumberFormat('en-US');
+
+const normalizeSizeText = (raw: string): string => {
+  let out = '';
+  const str = String(raw);
+  for (let i = 0; i < str.length; i++) {
+    const code = str.charCodeAt(i);
+    let mapped: string | null = null;
+    for (const [start, end] of DIGIT_RANGES) {
+      if (code >= start && code <= end) {
+        mapped = String(code - start);
+        break;
+      }
+    }
+    out += mapped ?? str[i];
+  }
+  return out
+    .replace(/\uFF0E/g, '.')
+    .replace(/[\uFF0C\u066B]/g, ',')
+    .replace(/\u066C/g, ' ')
+    .replace(/[\u00A0\u2007\u202F\u2009]/g, ' ')
+    .normalize('NFKC')
+    .trim()
+    .toLowerCase()
+    .replace(/\s+/g, ' ');
+};
+
+export const SizeCodec = {
+  parse(raw: string | null | undefined): number {
+    if (!raw) return 0;
+    const match = normalizeSizeText(raw).match(SIZE_RE);
+    if (!match?.[1] || !match[2]) return 0;
+
+    let num = match[1].replace(/\s+/g, '');
+    const lastComma = num.lastIndexOf(',');
+    const lastDot = num.lastIndexOf('.');
+
+    if (lastComma !== -1 && lastDot !== -1) {
+      num =
+        lastComma > lastDot
+          ? num.replace(/\./g, '').replace(',', '.')
+          : num.replace(/,/g, '');
+    } else if (lastComma !== -1) {
+      const parts = num.split(',');
+      num =
+        parts.length === 2 && (parts[1]?.length ?? 0) <= 2
+          ? num.replace(',', '.')
+          : num.replace(/,/g, '');
+    } else if (lastDot !== -1) {
+      const parts = num.split('.');
+      if (!(parts.length === 2 && (parts[1]?.length ?? 0) <= 2)) {
+        num = num.replace(/\./g, '');
+      }
+    }
+
+    const value = Number.parseFloat(num);
+    if (!Number.isFinite(value) || value < 0) return 0;
+    const unitStr = match[2];
+    const unit = COMPILED_UNITS.find((u) => u.re.test(unitStr));
+    return unit ? Math.round(value * unit.mult) : 0;
+  },
+
+  humanize(bytes: number): string {
+    if (!bytes || bytes <= 0) return '0 B';
+    const idx = Math.min(
+      Math.floor(Math.log(bytes) / Math.log(1024)),
+      OUTPUT_UNITS.length - 1,
+    );
+    return `${(bytes / 1024 ** idx).toFixed(2)} ${OUTPUT_UNITS[idx]}`;
+  },
+
+  formatRaw(bytes: number): string {
+    return `${NUMBER_FMT.format(Math.round(bytes))} B`;
+  },
+};

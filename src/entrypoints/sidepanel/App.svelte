@@ -1,0 +1,923 @@
+<script lang="ts">
+  import { Storage } from '../../lib/storage';
+  import {
+    NodeStatus,
+    Phase,
+    Strategy,
+    type CommandResponse,
+    type CrawlerCommand,
+    type CrawlerUiState,
+  } from '../../lib/types';
+  import { downloadFile } from '../../lib/utils';
+
+  type SortKey = 'subtree' | 'direct' | 'name' | 'status';
+
+  let uiState = $state<CrawlerUiState | null>(null);
+  let driveTabId = $state<number | null>(null);
+  let driveTabUrl = $state<string>('');
+  let errorMsg = $state<string>('');
+  let busy = $state<boolean>(false);
+
+  let activeTab = $state<'folders' | 'queue'>('folders');
+  let searchQuery = $state<string>('');
+  let sortBy = $state<SortKey>('subtree');
+  let rescanInput = $state<string>('');
+  let showSettings = $state<boolean>(false);
+
+  let minDelayInput = $state<number>(1);
+  let maxDelayInput = $state<number>(3);
+  let idleLimitInput = $state<number>(2);
+
+  const isDriveConnected = $derived(driveTabId !== null);
+
+  const filteredFolders = $derived.by(() => {
+    const list = uiState?.folders ?? [];
+    const q = searchQuery.trim().toLowerCase();
+    const filtered = q
+      ? list.filter(
+          (f) =>
+            f.name.toLowerCase().includes(q) ||
+            f.path.toLowerCase().includes(q) ||
+            f.id.toLowerCase().includes(q),
+        )
+      : [...list];
+
+    filtered.sort((a, b) => {
+      if (sortBy === 'subtree') return b.subtreeBytes - a.subtreeBytes;
+      if (sortBy === 'direct') return b.rawBytes - a.rawBytes;
+      if (sortBy === 'status') return a.displayStatus.localeCompare(b.displayStatus);
+      return a.path.localeCompare(b.path);
+    });
+
+    return filtered;
+  });
+
+  const syncDelayInputs = (state: CrawlerUiState | null) => {
+    if (!state) return;
+    minDelayInput = state.minDelaySec;
+    maxDelayInput = state.maxDelaySec;
+    idleLimitInput = state.idleLimit;
+  };
+
+  const refreshActiveDriveTab = async () => {
+    try {
+      const tabs = await browser.tabs.query({
+        active: true,
+        currentWindow: true,
+      });
+      const tab = tabs[0];
+      if (tab?.id && tab.url?.startsWith('https://drive.google.com/')) {
+        driveTabId = tab.id;
+        driveTabUrl = tab.url;
+        const res = (await browser.tabs.sendMessage(tab.id, {
+          type: 'GET_STATE',
+        } satisfies CrawlerCommand)) as CommandResponse | undefined;
+        if (res?.ok && res.state) {
+          uiState = res.state;
+          syncDelayInputs(res.state);
+          errorMsg = '';
+        }
+      } else {
+        driveTabId = null;
+        driveTabUrl = tab?.url ?? '';
+      }
+    } catch {
+      driveTabId = null;
+    }
+  };
+
+  const sendCommand = async (cmd: CrawlerCommand): Promise<CommandResponse | null> => {
+    if (!driveTabId) {
+      errorMsg = 'Open a Google Drive tab first (https://drive.google.com).';
+      return null;
+    }
+    busy = true;
+    errorMsg = '';
+    try {
+      const res = (await browser.tabs.sendMessage(
+        driveTabId,
+        cmd,
+      )) as CommandResponse;
+      if (!res?.ok) {
+        errorMsg = res?.error || 'Command failed.';
+        return res;
+      }
+      if (res.state) {
+        uiState = res.state;
+        syncDelayInputs(res.state);
+      }
+      return res;
+    } catch (err) {
+      errorMsg =
+        err instanceof Error
+          ? err.message
+          : 'Could not reach Google Drive tab. Try reloading the Drive tab.';
+      return null;
+    } finally {
+      busy = false;
+    }
+  };
+
+  const handleExport = async (format: 'csv' | 'json') => {
+    const res = await sendCommand({
+      type: format === 'csv' ? 'EXPORT_CSV' : 'EXPORT_JSON',
+    });
+    if (res?.ok && res.exportData) {
+      downloadFile(
+        res.exportData.content,
+        res.exportData.mime,
+        res.exportData.filename,
+      );
+    }
+  };
+
+  const handleRescanSubmit = async (e: SubmitEvent) => {
+    e.preventDefault();
+    const target = rescanInput.trim();
+    if (!target) return;
+    const res = await sendCommand({ type: 'RESCAN', urlOrId: target });
+    if (res?.ok) rescanInput = '';
+  };
+
+  const applyTimingSettings = async () => {
+    await sendCommand({
+      type: 'SET_DELAY',
+      minSec: minDelayInput,
+      maxSec: maxDelayInput,
+    });
+    await sendCommand({
+      type: 'SET_IDLE_LIMIT',
+      seconds: idleLimitInput,
+    });
+  };
+
+  const openDriveTab = async () => {
+    await browser.tabs.create({ url: 'https://drive.google.com/drive/my-drive' });
+  };
+
+  $effect(() => {
+    void Storage.loadUiState().then((saved) => {
+      if (saved) {
+        uiState = saved;
+        syncDelayInputs(saved);
+      }
+    });
+    void refreshActiveDriveTab();
+
+    const unwatch = Storage.watchUiState((next) => {
+      if (next) uiState = next;
+    });
+
+    const onActivated = () => {
+      void refreshActiveDriveTab();
+    };
+    const onUpdated = (_tabId: number, changeInfo: { status?: string }) => {
+      if (changeInfo.status === 'complete') {
+        void refreshActiveDriveTab();
+      }
+    };
+
+    browser.tabs.onActivated.addListener(onActivated);
+    browser.tabs.onUpdated.addListener(onUpdated);
+
+    return () => {
+      unwatch();
+      browser.tabs.onActivated.removeListener(onActivated);
+      browser.tabs.onUpdated.removeListener(onUpdated);
+    };
+  });
+
+  const phaseBadgeClass = (phase?: Phase) => {
+    if (phase === Phase.SCANNING) return 'badge-scanning';
+    if (phase === Phase.COOLDOWN) return 'badge-cooldown';
+    if (phase === Phase.HALTED) return 'badge-done';
+    return 'badge-idle';
+  };
+</script>
+
+<div class="panel">
+  <header class="header">
+    <div class="title-row">
+      <h1>Drive Folder Size</h1>
+      <span class={`badge ${phaseBadgeClass(uiState?.phase)}`}>
+        {#if uiState?.phase === Phase.COOLDOWN && uiState.remainingSec > 0}
+          COOLDOWN {uiState.remainingSec}s
+        {:else}
+          {uiState?.phase ?? Phase.IDLE}
+        {/if}
+      </span>
+    </div>
+
+    {#if !isDriveConnected}
+      <div class="connect-banner">
+        <span>No active Google Drive tab detected.</span>
+        <button class="btn btn-sm btn-primary" onclick={openDriveTab}>
+          Open Drive
+        </button>
+      </div>
+    {/if}
+
+    {#if errorMsg}
+      <div class="error-banner">{errorMsg}</div>
+    {/if}
+  </header>
+
+  {#if uiState?.activeFolder}
+    <section class="card active-card">
+      <div class="card-label">Current Folder</div>
+      <div class="active-name" title={uiState.activeFolder.path}>
+        {uiState.activeFolder.name}
+      </div>
+      <div class="active-path" title={uiState.activeFolder.path}>
+        {uiState.activeFolder.path}
+      </div>
+      {#if uiState.notice}
+        <div class="notice">{uiState.notice}</div>
+      {/if}
+    </section>
+  {/if}
+
+  <section class="controls">
+    {#if uiState?.running}
+      <button
+        class="btn btn-warning flex-1"
+        disabled={busy || !isDriveConnected}
+        onclick={() => sendCommand({ type: 'STOP' })}
+      >
+        Pause
+      </button>
+    {:else}
+      <button
+        class="btn btn-primary flex-1"
+        disabled={busy || !isDriveConnected}
+        onclick={() => sendCommand({ type: 'START' })}
+      >
+        Start Scan
+      </button>
+    {/if}
+
+    {#if uiState?.phase === Phase.COOLDOWN}
+      <button
+        class="btn btn-secondary"
+        disabled={busy || !isDriveConnected}
+        onclick={() => sendCommand({ type: 'SKIP' })}
+      >
+        Skip Wait
+      </button>
+    {/if}
+
+    <button
+      class="btn btn-secondary"
+      disabled={busy || !isDriveConnected}
+      onclick={() => sendCommand({ type: 'RESET' })}
+      title="Clear all saved progress"
+    >
+      Reset
+    </button>
+
+    <button
+      class="btn btn-icon"
+      onclick={() => (showSettings = !showSettings)}
+      title="Crawler settings"
+      aria-label="Toggle settings"
+    >
+      ⚙
+    </button>
+  </section>
+
+  {#if showSettings}
+    <section class="card settings-card">
+      <div class="setting-row">
+        <span>Strategy</span>
+        <div class="segmented">
+          <button
+            class={{ active: uiState?.strategy === Strategy.BFS }}
+            disabled={!isDriveConnected}
+            onclick={() => sendCommand({ type: 'SET_STRATEGY', strategy: Strategy.BFS })}
+          >
+            BFS
+          </button>
+          <button
+            class={{ active: uiState?.strategy === Strategy.DFS }}
+            disabled={!isDriveConnected}
+            onclick={() => sendCommand({ type: 'SET_STRATEGY', strategy: Strategy.DFS })}
+          >
+            DFS
+          </button>
+        </div>
+      </div>
+
+      <div class="setting-row">
+        <label class="checkbox-label">
+          <input
+            type="checkbox"
+            checked={uiState?.autoScroll ?? true}
+            disabled={!isDriveConnected}
+            onchange={(e) =>
+              sendCommand({
+                type: 'SET_SCROLL',
+                enabled: (e.currentTarget as HTMLInputElement).checked,
+              })}
+          />
+          Auto Scroll
+        </label>
+
+        <label class="checkbox-label">
+          <input
+            type="checkbox"
+            checked={uiState?.autoCrawl ?? true}
+            disabled={!isDriveConnected}
+            onchange={(e) =>
+              sendCommand({
+                type: 'SET_CRAWL',
+                enabled: (e.currentTarget as HTMLInputElement).checked,
+              })}
+          />
+          Auto Next Folder
+        </label>
+      </div>
+
+      <div class="setting-grid">
+        <label>
+          Min Delay (s)
+          <input type="number" min="0" max="60" bind:value={minDelayInput} />
+        </label>
+        <label>
+          Max Delay (s)
+          <input type="number" min="0" max="60" bind:value={maxDelayInput} />
+        </label>
+        <label>
+          Idle Limit (s)
+          <input type="number" min="1" max="30" bind:value={idleLimitInput} />
+        </label>
+      </div>
+      <button
+        class="btn btn-sm btn-secondary"
+        disabled={!isDriveConnected}
+        onclick={applyTimingSettings}
+      >
+        Apply Timing
+      </button>
+    </section>
+  {/if}
+
+  <form class="rescan-form" onsubmit={handleRescanSubmit}>
+    <input
+      type="text"
+      placeholder="Paste folder URL or ID to rescan..."
+      bind:value={rescanInput}
+      disabled={!isDriveConnected}
+    />
+    <button
+      type="submit"
+      class="btn btn-sm btn-secondary"
+      disabled={busy || !isDriveConnected || !rescanInput.trim()}
+    >
+      Rescan
+    </button>
+  </form>
+
+  <section class="stats-grid">
+    <div class="stat-box">
+      <span class="stat-val">{uiState?.summary.totalSize ?? '0 B'}</span>
+      <span class="stat-lbl">Unique Size</span>
+    </div>
+    <div class="stat-box">
+      <span class="stat-val">{uiState?.summary.totalUniqueItems ?? 0}</span>
+      <span class="stat-lbl">Unique Files</span>
+    </div>
+    <div class="stat-box">
+      <span class="stat-val">
+        {uiState?.summary.completedFolders ?? 0}/{uiState?.summary.totalFolders ?? 0}
+      </span>
+      <span class="stat-lbl">Folders Done</span>
+    </div>
+    <div class="stat-box">
+      <span class="stat-val">{uiState?.summary.queueSize ?? 0}</span>
+      <span class="stat-lbl">In Queue</span>
+    </div>
+  </section>
+
+  <section class="tabs-bar">
+    <button
+      class={{ active: activeTab === 'folders' }}
+      onclick={() => (activeTab = 'folders')}
+    >
+      Folders ({uiState?.folders.length ?? 0})
+    </button>
+    <button
+      class={{ active: activeTab === 'queue' }}
+      onclick={() => (activeTab = 'queue')}
+    >
+      Queue ({uiState?.queue.length ?? 0})
+    </button>
+  </section>
+
+  {#if activeTab === 'folders'}
+    <div class="toolbar">
+      <input
+        type="search"
+        placeholder="Filter folders..."
+        bind:value={searchQuery}
+      />
+      <select bind:value={sortBy} aria-label="Sort folders">
+        <option value="subtree">Subtree Size</option>
+        <option value="direct">Direct Size</option>
+        <option value="name">Path A-Z</option>
+        <option value="status">Status</option>
+      </select>
+    </div>
+
+    <div class="list-container">
+      {#if filteredFolders.length === 0}
+        <div class="empty">No folders scanned yet. Click Start Scan on a Drive folder.</div>
+      {:else}
+        {#each filteredFolders as folder (folder.id)}
+          <div class="folder-item">
+            <div class="folder-main">
+              <div class="folder-name" title={folder.path}>
+                <a href={folder.url} target="_blank" rel="noreferrer">{folder.name}</a>
+              </div>
+              <div class="folder-path" title={folder.path}>{folder.path}</div>
+            </div>
+            <div class="folder-meta">
+              <div class="folder-size" title={`Direct: ${folder.directSize} | Files: ${folder.itemsCount}`}>
+                {folder.subtreeSize}
+              </div>
+              <div class="folder-actions">
+                <span
+                  class={[
+                    'status-pill',
+                    {
+                      done: folder.status === NodeStatus.DONE,
+                      scanning: folder.status === NodeStatus.SCANNING,
+                    },
+                  ]}
+                >
+                  {folder.displayStatus}
+                </span>
+                <button
+                  class="btn-mini"
+                  disabled={!isDriveConnected}
+                  onclick={() => sendCommand({ type: 'RESCAN', urlOrId: folder.id })}
+                  title="Rescan this folder"
+                >
+                  ↻
+                </button>
+              </div>
+            </div>
+          </div>
+        {/each}
+      {/if}
+    </div>
+  {:else}
+    <div class="list-container">
+      {#if (uiState?.queue.length ?? 0) === 0}
+        <div class="empty">Queue is empty.</div>
+      {:else}
+        {#each uiState?.queue ?? [] as item (item.id)}
+          <div class="folder-item">
+            <div class="folder-main">
+              <div class="folder-name">
+                <span class="rank">#{item.rank}</span>
+                <a href={item.url} target="_blank" rel="noreferrer">{item.name}</a>
+              </div>
+              <div class="folder-path" title={item.path}>{item.path}</div>
+            </div>
+          </div>
+        {/each}
+      {/if}
+    </div>
+  {/if}
+
+  <footer class="footer">
+    <button
+      class="btn btn-secondary flex-1"
+      disabled={busy || !isDriveConnected || (uiState?.folders.length ?? 0) === 0}
+      onclick={() => handleExport('csv')}
+    >
+      Export CSV
+    </button>
+    <button
+      class="btn btn-secondary flex-1"
+      disabled={busy || !isDriveConnected || (uiState?.folders.length ?? 0) === 0}
+      onclick={() => handleExport('json')}
+    >
+      Export JSON
+    </button>
+  </footer>
+</div>
+
+<style>
+  .panel {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 12px;
+    min-height: 100vh;
+  }
+
+  .header {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .title-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  h1 {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 700;
+  }
+
+  .badge {
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+  }
+
+  .badge-idle {
+    background: var(--surface-alt);
+    color: var(--text-muted);
+    border: 1px solid var(--border);
+  }
+  .badge-scanning {
+    background: rgba(26, 115, 232, 0.14);
+    color: var(--primary);
+  }
+  .badge-cooldown {
+    background: rgba(217, 119, 6, 0.15);
+    color: var(--warning);
+  }
+  .badge-done {
+    background: rgba(30, 142, 62, 0.15);
+    color: var(--success);
+  }
+
+  .connect-banner,
+  .error-banner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 10px;
+    border-radius: var(--radius);
+    font-size: 12px;
+  }
+
+  .connect-banner {
+    background: rgba(217, 119, 6, 0.12);
+    border: 1px solid rgba(217, 119, 6, 0.3);
+  }
+
+  .error-banner {
+    background: rgba(220, 38, 38, 0.12);
+    border: 1px solid rgba(220, 38, 38, 0.3);
+    color: var(--danger);
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 10px;
+  }
+
+  .card-label {
+    font-size: 11px;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    margin-bottom: 2px;
+  }
+
+  .active-name {
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .active-path {
+    font-size: 11px;
+    color: var(--text-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .notice {
+    margin-top: 6px;
+    font-size: 11px;
+    color: var(--primary);
+  }
+
+  .controls {
+    display: flex;
+    gap: 6px;
+  }
+
+  .flex-1 {
+    flex: 1;
+  }
+
+  .btn {
+    border: 1px solid transparent;
+    border-radius: 6px;
+    padding: 7px 10px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: opacity 0.15s, background 0.15s;
+  }
+
+  .btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  .btn-sm {
+    padding: 4px 8px;
+    font-size: 12px;
+  }
+
+  .btn-primary {
+    background: var(--primary);
+    color: #fff;
+  }
+  .btn-primary:hover:not(:disabled) {
+    background: var(--primary-hover);
+  }
+
+  .btn-warning {
+    background: var(--warning);
+    color: #fff;
+  }
+
+  .btn-secondary {
+    background: var(--surface);
+    border-color: var(--border);
+  }
+  .btn-secondary:hover:not(:disabled) {
+    background: var(--surface-alt);
+  }
+
+  .btn-icon {
+    background: var(--surface);
+    border-color: var(--border);
+    padding: 7px 10px;
+  }
+
+  .settings-card {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .setting-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .segmented {
+    display: inline-flex;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    overflow: hidden;
+  }
+  .segmented button {
+    border: none;
+    background: var(--surface);
+    padding: 3px 10px;
+    font-size: 12px;
+    cursor: pointer;
+  }
+  .segmented button.active {
+    background: var(--primary);
+    color: #fff;
+  }
+
+  .checkbox-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    cursor: pointer;
+  }
+
+  .setting-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+  }
+  .setting-grid label {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    font-size: 11px;
+    color: var(--text-muted);
+  }
+  .setting-grid input {
+    width: 100%;
+    padding: 4px 6px;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    background: var(--bg);
+  }
+
+  .rescan-form {
+    display: flex;
+    gap: 6px;
+  }
+  .rescan-form input {
+    flex: 1;
+    padding: 6px 8px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--surface);
+    font-size: 12px;
+  }
+
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 6px;
+  }
+
+  .stat-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 8px 10px;
+    display: flex;
+    flex-direction: column;
+  }
+  .stat-val {
+    font-size: 14px;
+    font-weight: 700;
+  }
+  .stat-lbl {
+    font-size: 11px;
+    color: var(--text-muted);
+  }
+
+  .tabs-bar {
+    display: flex;
+    border-bottom: 1px solid var(--border);
+    gap: 4px;
+  }
+  .tabs-bar button {
+    background: none;
+    border: none;
+    border-bottom: 2px solid transparent;
+    padding: 6px 10px;
+    cursor: pointer;
+    color: var(--text-muted);
+    font-weight: 600;
+  }
+  .tabs-bar button.active {
+    color: var(--primary);
+    border-bottom-color: var(--primary);
+  }
+
+  .toolbar {
+    display: flex;
+    gap: 6px;
+  }
+  .toolbar input {
+    flex: 1;
+    padding: 5px 8px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--surface);
+    font-size: 12px;
+  }
+  .toolbar select {
+    padding: 5px 6px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--surface);
+    font-size: 12px;
+  }
+
+  .list-container {
+    flex: 1;
+    min-height: 160px;
+    max-height: 360px;
+    overflow-y: auto;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--surface);
+  }
+
+  .empty {
+    padding: 20px 12px;
+    text-align: center;
+    color: var(--text-muted);
+    font-size: 12px;
+  }
+
+  .folder-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 10px;
+    border-bottom: 1px solid var(--border);
+  }
+  .folder-item:last-child {
+    border-bottom: none;
+  }
+
+  .folder-main {
+    min-width: 0;
+    flex: 1;
+  }
+  .folder-name {
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .folder-name a {
+    color: inherit;
+    text-decoration: none;
+  }
+  .folder-name a:hover {
+    text-decoration: underline;
+    color: var(--primary);
+  }
+  .folder-path {
+    font-size: 11px;
+    color: var(--text-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .folder-meta {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 3px;
+    flex-shrink: 0;
+  }
+  .folder-size {
+    font-weight: 700;
+    font-size: 12px;
+  }
+  .folder-actions {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .status-pill {
+    font-size: 10px;
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: var(--surface-alt);
+    color: var(--text-muted);
+  }
+  .status-pill.done {
+    background: rgba(30, 142, 62, 0.14);
+    color: var(--success);
+  }
+  .status-pill.scanning {
+    background: rgba(26, 115, 232, 0.14);
+    color: var(--primary);
+  }
+
+  .btn-mini {
+    border: 1px solid var(--border);
+    background: var(--bg);
+    border-radius: 4px;
+    padding: 1px 5px;
+    font-size: 11px;
+    cursor: pointer;
+  }
+  .btn-mini:hover:not(:disabled) {
+    background: var(--surface-alt);
+  }
+
+  .rank {
+    color: var(--text-muted);
+    margin-right: 4px;
+    font-size: 11px;
+  }
+
+  .footer {
+    display: flex;
+    gap: 8px;
+    padding-top: 4px;
+  }
+</style>
