@@ -61,6 +61,7 @@ export interface FolderNode {
   parentId: string | null;
   fallbackPath: string;
   items: Map<string, number>;
+  itemCount: number;
   bytesTotal: number;
   status: NodeStatus;
   source: NodeSource;
@@ -75,6 +76,7 @@ export interface SerializedNode {
   status: NodeStatus;
   source: NodeSource;
   items: [string, number][];
+  itemCount?: number;
   bytesTotal: number;
 }
 
@@ -85,7 +87,7 @@ export interface SerializedSnapshot {
   graph: SerializedNode[];
   queue: string[];
   visited: string[];
-  globalItems: [string, number][];
+  globalItems: string[] | [string, number][];
   globalBytes: number;
   savedAt: number;
   compacted?: boolean;
@@ -123,6 +125,7 @@ export interface CrawlerUiState {
   strategy: Strategy;
   autoScroll: boolean;
   autoCrawl: boolean;
+  memoryLight: boolean;
   minDelaySec: number;
   maxDelaySec: number;
   idleLimit: number;
@@ -183,6 +186,7 @@ export type CrawlerCommand =
   | { type: 'SET_STRATEGY'; strategy: Strategy }
   | { type: 'SET_SCROLL'; enabled: boolean }
   | { type: 'SET_CRAWL'; enabled: boolean }
+  | { type: 'SET_MEMORY_LIGHT'; enabled: boolean }
   | { type: 'SET_DELAY'; minSec: number; maxSec: number }
   | { type: 'SET_IDLE_LIMIT'; seconds: number }
   | { type: 'QUEUE_REMOVE'; id: string }

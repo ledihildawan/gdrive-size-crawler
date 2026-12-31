@@ -32,7 +32,7 @@ export class DriveCrawler {
   #tree = new FolderTree();
   #queue = new FolderQueue();
   #visitedIds = new Set<string>();
-  #globalItems = new Map<string, number>();
+  #globalItems = new Set<string>();
   #globalBytes = 0;
 
   #phase: Phase = Phase.IDLE;
@@ -41,6 +41,7 @@ export class DriveCrawler {
   #saveTimer: ReturnType<typeof setInterval> | null = null;
   #autoScroll = true;
   #autoCrawl = true;
+  #memoryLight = true;
   #minDelaySec: number = DEFAULTS.MIN_DELAY_SEC;
   #maxDelaySec: number = DEFAULTS.MAX_DELAY_SEC;
   #idleLimit: number = DEFAULTS.IDLE_LIMIT_TICKS;
@@ -153,10 +154,10 @@ export class DriveCrawler {
         version: SCHEMA_VERSION,
         appVersion: APP_VERSION,
         strategy: this.#strategy,
-        graph: this.#tree.serialize(true),
+        graph: this.#tree.serialize(!this.#memoryLight),
         queue: this.#queue.toArray(),
         visited: Array.from(this.#visitedIds),
-        globalItems: Array.from(this.#globalItems.entries()),
+        globalItems: Array.from(this.#globalItems),
         globalBytes: this.#globalBytes,
         savedAt: Date.now(),
       },
@@ -175,7 +176,12 @@ export class DriveCrawler {
       this.#tree.load(data.graph || []);
       this.#queue.load(data.queue || []);
       this.#visitedIds = new Set(data.visited || []);
-      this.#globalItems = new Map(data.globalItems || []);
+      const restoredItems = new Set<string>();
+      for (const entry of data.globalItems || []) {
+        const id = Array.isArray(entry) ? entry[0] : entry;
+        if (typeof id === 'string' && id) restoredItems.add(id);
+      }
+      this.#globalItems = restoredItems;
       this.#globalBytes = Number(data.globalBytes) || 0;
       if (data.strategy === Strategy.DFS || data.strategy === Strategy.BFS) {
         this.#strategy = data.strategy;
@@ -199,6 +205,7 @@ export class DriveCrawler {
         (node) =>
           includeAncestors ||
           node.source !== NodeSource.BREADCRUMB ||
+          node.itemCount > 0 ||
           node.items.size > 0,
       )
       .map((node) => ({
@@ -237,7 +244,7 @@ export class DriveCrawler {
           status: node.status,
           source: node.source,
           displayStatus,
-          itemsCount: node.items.size,
+          itemsCount: Math.max(node.itemCount, node.items.size),
           rawBytes: node.bytesTotal,
           directSize: SizeCodec.humanize(node.bytesTotal),
           subtreeBytes,
@@ -273,6 +280,7 @@ export class DriveCrawler {
       strategy: this.#strategy,
       autoScroll: this.#autoScroll,
       autoCrawl: this.#autoCrawl,
+      memoryLight: this.#memoryLight,
       minDelaySec: this.#minDelaySec,
       maxDelaySec: this.#maxDelaySec,
       idleLimit: this.#idleLimit,
@@ -391,7 +399,7 @@ export class DriveCrawler {
         this.#dirty = true;
       }
       if (!this.#globalItems.has(file.id)) {
-        this.#globalItems.set(file.id, file.bytes);
+        this.#globalItems.add(file.id);
         this.#globalBytes += file.bytes;
         this.#dirty = true;
       }
@@ -441,6 +449,9 @@ export class DriveCrawler {
         this.#autoScroll = false;
         this.#visitedIds.add(folderId);
         node.status = NodeStatus.DONE;
+        if (this.#memoryLight) {
+          this.#tree.compactNode(folderId);
+        }
         this.#dirty = true;
 
         if (this.#autoCrawl) {
@@ -520,6 +531,8 @@ export class DriveCrawler {
   dispose(): void {
     this.stop(true);
     this.#detach();
+    this.#listeners.clear();
+    DriveDOM.clearScrollCache();
   }
 
   setStrategy(strategy: Strategy): this {
@@ -560,6 +573,19 @@ export class DriveCrawler {
     return this;
   }
 
+  setMemoryLight(enabled: boolean): this {
+    this.#memoryLight = Boolean(enabled);
+    if (this.#memoryLight) {
+      for (const node of this.#tree.values()) {
+        if (node.status === NodeStatus.DONE) {
+          this.#tree.compactNode(node.id);
+        }
+      }
+    }
+    this.#emitState();
+    return this;
+  }
+
   setDelay(minSec: number, maxSec = minSec): this {
     this.#minDelaySec = Math.max(0, Number(minSec) || 0);
     this.#maxDelaySec = Math.max(
@@ -595,6 +621,7 @@ export class DriveCrawler {
     if (node) {
       node.status = NodeStatus.PENDING;
       node.items.clear();
+      node.itemCount = 0;
       node.bytesTotal = 0;
     } else {
       this.#tree.upsert({

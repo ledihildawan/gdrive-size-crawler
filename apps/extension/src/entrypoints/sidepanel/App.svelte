@@ -489,6 +489,23 @@
           />
           Desktop Notifications
         </label>
+
+        <label
+          class="checkbox-label"
+          title="Compact completed folder item maps to reduce RAM and storage usage"
+        >
+          <input
+            type="checkbox"
+            checked={uiState?.memoryLight ?? true}
+            disabled={!isDriveConnected}
+            onchange={(e) =>
+              sendCommand({
+                type: 'SET_MEMORY_LIGHT',
+                enabled: (e.currentTarget as HTMLInputElement).checked,
+              })}
+          />
+          Memory-Light
+        </label>
       </div>
 
       <div class="setting-grid">
