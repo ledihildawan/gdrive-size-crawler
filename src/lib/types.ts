@@ -2,6 +2,8 @@ export const APP_VERSION = '0.2.0';
 export const STORAGE_KEY = 'gdrive-crawler-state';
 export const UI_STATE_KEY = 'gdrive-crawler-ui-state';
 export const NOTIFICATIONS_KEY = 'gdrive-crawler-notifications';
+export const HISTORY_KEY = 'gdrive-crawler-history';
+export const MAX_SNAPSHOTS = 20;
 export const SCHEMA_VERSION = 1;
 export const SAVE_INTERVAL_MS = 15_000;
 
@@ -139,6 +141,30 @@ export interface CrawlerUiState {
   folders: UiFolderRow[];
   queue: UiQueueItem[];
   updatedAt: number;
+}
+
+export interface SnapshotFolderSummary {
+  id: string;
+  name: string;
+  path: string;
+  rawBytes: number;
+  subtreeBytes: number;
+  itemsCount: number;
+  status: NodeStatus;
+}
+
+export interface ScanSnapshot {
+  id: string;
+  createdAt: number;
+  label: string;
+  rootFolderId: string;
+  rootFolderName: string;
+  strategy: Strategy;
+  totalFolders: number;
+  completedFolders: number;
+  totalUniqueItems: number;
+  totalBytes: number;
+  folders: SnapshotFolderSummary[];
 }
 
 export type CrawlerCommand =

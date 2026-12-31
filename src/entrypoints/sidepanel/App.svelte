@@ -1,4 +1,10 @@
 <script lang="ts">
+  import {
+    buildExportPayloadFromSnapshot,
+    buildExportPayloadFromUiState,
+    formatExportCSV,
+    formatExportJSON,
+  } from '../../lib/export';
   import { Storage } from '../../lib/storage';
   import {
     NodeStatus,
@@ -7,22 +13,26 @@
     type CommandResponse,
     type CrawlerCommand,
     type CrawlerUiState,
+    type ScanSnapshot,
   } from '../../lib/types';
   import { downloadFile } from '../../lib/utils';
+  import HistoryPanel from './HistoryPanel.svelte';
 
   type SortKey = 'subtree' | 'direct' | 'name' | 'status';
 
   let uiState = $state<CrawlerUiState | null>(null);
+  let history = $state<ScanSnapshot[]>([]);
   let driveTabId = $state<number | null>(null);
   let driveTabUrl = $state<string>('');
   let errorMsg = $state<string>('');
   let busy = $state<boolean>(false);
 
-  let activeTab = $state<'folders' | 'queue'>('folders');
+  let activeTab = $state<'folders' | 'queue' | 'history'>('folders');
   let searchQuery = $state<string>('');
   let sortBy = $state<SortKey>('subtree');
   let rescanInput = $state<string>('');
   let showSettings = $state<boolean>(false);
+  let includeAncestors = $state<boolean>(false);
 
   let minDelayInput = $state<number>(1);
   let maxDelayInput = $state<number>(3);
@@ -120,15 +130,52 @@
   };
 
   const handleExport = async (format: 'csv' | 'json') => {
-    const res = await sendCommand({
-      type: format === 'csv' ? 'EXPORT_CSV' : 'EXPORT_JSON',
-    });
-    if (res?.ok && res.exportData) {
-      downloadFile(
-        res.exportData.content,
-        res.exportData.mime,
-        res.exportData.filename,
-      );
+    if (isDriveConnected) {
+      const res = await sendCommand({
+        type: format === 'csv' ? 'EXPORT_CSV' : 'EXPORT_JSON',
+        includeAncestors,
+      });
+      if (res?.ok && res.exportData) {
+        downloadFile(
+          res.exportData.content,
+          res.exportData.mime,
+          res.exportData.filename,
+        );
+      }
+      return;
+    }
+
+    busy = true;
+    errorMsg = '';
+    try {
+      const snapshot = await Storage.loadSnapshot();
+      const payload = snapshot
+        ? buildExportPayloadFromSnapshot(snapshot, { includeAncestors })
+        : uiState
+          ? buildExportPayloadFromUiState(uiState)
+          : null;
+
+      if (!payload || payload.folders.length === 0) {
+        errorMsg = 'No saved folder data available to export.';
+        return;
+      }
+
+      if (format === 'csv') {
+        const csv = formatExportCSV(payload);
+        if (!csv) {
+          errorMsg = 'No folder data to export.';
+          return;
+        }
+        downloadFile(csv, 'text/csv;charset=utf-8;', 'drive-folders.csv');
+      } else {
+        downloadFile(
+          formatExportJSON(payload),
+          'application/json;charset=utf-8;',
+          'drive-folders.json',
+        );
+      }
+    } finally {
+      busy = false;
     }
   };
 
@@ -160,6 +207,9 @@
     void Storage.getNotificationsEnabled().then((enabled) => {
       notificationsEnabled = enabled;
     });
+    void Storage.getHistory().then((savedHistory) => {
+      history = savedHistory;
+    });
     void Storage.loadUiState().then((saved) => {
       if (saved) {
         uiState = saved;
@@ -170,6 +220,9 @@
 
     const unwatch = Storage.watchUiState((next) => {
       if (next) uiState = next;
+    });
+    const unwatchHistory = Storage.watchHistory((next) => {
+      history = next;
     });
 
     const onActivated = () => {
@@ -186,6 +239,7 @@
 
     return () => {
       unwatch();
+      unwatchHistory();
       browser.tabs.onActivated.removeListener(onActivated);
       browser.tabs.onUpdated.removeListener(onUpdated);
     };
@@ -430,6 +484,12 @@
     >
       Queue ({uiState?.queue.length ?? 0})
     </button>
+    <button
+      class={{ active: activeTab === 'history' }}
+      onclick={() => (activeTab = 'history')}
+    >
+      History ({history.length})
+    </button>
   </section>
 
   {#if activeTab === 'folders'}
@@ -489,7 +549,7 @@
         {/each}
       {/if}
     </div>
-  {:else}
+  {:else if activeTab === 'queue'}
     <div class="list-container">
       {#if (uiState?.queue.length ?? 0) === 0}
         <div class="empty">Queue is empty.</div>
@@ -507,23 +567,31 @@
         {/each}
       {/if}
     </div>
+  {:else}
+    <HistoryPanel {history} currentUiState={uiState} />
   {/if}
 
-  <footer class="footer">
-    <button
-      class="btn btn-secondary flex-1"
-      disabled={busy || !isDriveConnected || (uiState?.folders.length ?? 0) === 0}
-      onclick={() => handleExport('csv')}
-    >
-      Export CSV
-    </button>
-    <button
-      class="btn btn-secondary flex-1"
-      disabled={busy || !isDriveConnected || (uiState?.folders.length ?? 0) === 0}
-      onclick={() => handleExport('json')}
-    >
-      Export JSON
-    </button>
+  <footer class="footer-wrap">
+    <label class="checkbox-label export-option">
+      <input type="checkbox" bind:checked={includeAncestors} />
+      Include ancestor breadcrumb folders in export
+    </label>
+    <div class="footer">
+      <button
+        class="btn btn-secondary flex-1"
+        disabled={busy || (uiState?.folders.length ?? 0) === 0}
+        onclick={() => handleExport('csv')}
+      >
+        Export CSV
+      </button>
+      <button
+        class="btn btn-secondary flex-1"
+        disabled={busy || (uiState?.folders.length ?? 0) === 0}
+        onclick={() => handleExport('json')}
+      >
+        Export JSON
+      </button>
+    </div>
   </footer>
 </div>
 
@@ -934,9 +1002,20 @@
     font-size: 11px;
   }
 
+  .footer-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding-top: 4px;
+  }
+
+  .export-option {
+    font-size: 11px;
+    color: var(--text-muted);
+  }
+
   .footer {
     display: flex;
     gap: 8px;
-    padding-top: 4px;
   }
 </style>

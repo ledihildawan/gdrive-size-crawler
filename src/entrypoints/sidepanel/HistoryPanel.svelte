@@ -1,0 +1,520 @@
+<script lang="ts">
+  import {
+    compareSnapshots,
+    createScanSnapshotFromUiState,
+    formatDeltaBytes,
+    formatExportCSV,
+    formatExportJSON,
+    type ExportPayload,
+  } from '../../lib/export';
+  import { Storage } from '../../lib/storage';
+  import {
+    APP_VERSION,
+    SCHEMA_VERSION,
+    type CrawlerUiState,
+    type ScanSnapshot,
+  } from '../../lib/types';
+  import { downloadFile, SizeCodec } from '../../lib/utils';
+
+  let {
+    history,
+    currentUiState,
+  }: {
+    history: ScanSnapshot[];
+    currentUiState: CrawlerUiState | null;
+  } = $props();
+
+  let selectedBaselineId = $state<string | null>(null);
+  let snapshotLabel = $state<string>('');
+  let showUnchanged = $state<boolean>(false);
+
+  const selectedBaseline = $derived(
+    history.find((s) => s.id === selectedBaselineId) ?? null,
+  );
+
+  const currentFoldersForCompare = $derived.by(() => {
+    if (!currentUiState) return [];
+    return currentUiState.folders.map((f) => ({
+      id: f.id,
+      name: f.name,
+      path: f.path,
+      rawBytes: f.rawBytes,
+      subtreeBytes: f.subtreeBytes,
+      itemsCount: f.itemsCount,
+      status: f.status,
+    }));
+  });
+
+  const diffRows = $derived.by(() => {
+    if (!selectedBaseline) return [];
+    const all = compareSnapshots(selectedBaseline, currentFoldersForCompare);
+    return showUnchanged
+      ? all
+      : all.filter((row) => row.changeType !== 'unchanged');
+  });
+
+  const totalGrowthBytes = $derived.by(() => {
+    if (!selectedBaseline || !currentUiState) return 0;
+    return currentUiState.summary.totalBytes - selectedBaseline.totalBytes;
+  });
+
+  const historyWithDeltas = $derived(
+    history.map((snap, idx) => {
+      const prev = history[idx + 1];
+      return {
+        snap,
+        delta: prev ? snap.totalBytes - prev.totalBytes : null,
+      };
+    }),
+  );
+
+  const handleSaveSnapshot = async () => {
+    if (!currentUiState || currentUiState.folders.length === 0) return;
+    const snap = createScanSnapshotFromUiState(currentUiState, snapshotLabel);
+    await Storage.saveHistorySnapshot(snap);
+    snapshotLabel = '';
+  };
+
+  const handleDeleteSnapshot = async (id: string) => {
+    if (selectedBaselineId === id) selectedBaselineId = null;
+    await Storage.deleteHistorySnapshot(id);
+  };
+
+  const handleClearHistory = async () => {
+    selectedBaselineId = null;
+    await Storage.clearHistory();
+  };
+
+  const exportSnapshot = (snap: ScanSnapshot, format: 'csv' | 'json') => {
+    const payload: ExportPayload = {
+      appVersion: APP_VERSION,
+      version: SCHEMA_VERSION,
+      strategy: snap.strategy,
+      folders: snap.folders.map((f) => ({
+        id: f.id,
+        name: f.name,
+        parentId: null,
+        children: [],
+        path: f.path,
+        url: '',
+        source: 'scan',
+        status: f.status,
+        uniqueItems: f.itemsCount,
+        directSize: SizeCodec.humanize(f.rawBytes),
+        subtreeSize: SizeCodec.humanize(f.subtreeBytes),
+        rawBytes: f.rawBytes,
+        subtreeBytes: f.subtreeBytes,
+      })),
+      pendingQueue: [],
+      summary: {
+        totalFolders: snap.totalFolders,
+        completedFolders: snap.completedFolders,
+        totalUniqueItems: snap.totalUniqueItems,
+        totalSize: SizeCodec.humanize(snap.totalBytes),
+        rawBytes: snap.totalBytes,
+      },
+    };
+
+    const dateTag = new Date(snap.createdAt).toISOString().slice(0, 10);
+    if (format === 'csv') {
+      const csv = formatExportCSV(payload);
+      if (csv) {
+        downloadFile(
+          csv,
+          'text/csv;charset=utf-8;',
+          `drive-snapshot-${dateTag}.csv`,
+        );
+      }
+    } else {
+      downloadFile(
+        formatExportJSON(payload),
+        'application/json;charset=utf-8;',
+        `drive-snapshot-${dateTag}.json`,
+      );
+    }
+  };
+</script>
+
+<div class="history-wrap">
+  <div class="snapshot-bar">
+    <input
+      type="text"
+      placeholder="Snapshot label (optional)..."
+      bind:value={snapshotLabel}
+      disabled={!currentUiState || currentUiState.folders.length === 0}
+    />
+    <button
+      class="btn-action"
+      disabled={!currentUiState || currentUiState.folders.length === 0}
+      onclick={handleSaveSnapshot}
+    >
+      Save Snapshot
+    </button>
+    {#if history.length > 0}
+      <button class="btn-ghost" onclick={handleClearHistory} title="Clear all snapshots">
+        Clear
+      </button>
+    {/if}
+  </div>
+
+  {#if selectedBaseline}
+    <div class="compare-box">
+      <div class="compare-header">
+        <div>
+          <strong>Comparing vs:</strong> {selectedBaseline.label}
+          <span class="compare-date">
+            ({new Date(selectedBaseline.createdAt).toLocaleString()})
+          </span>
+        </div>
+        <button class="btn-mini" onclick={() => (selectedBaselineId = null)}>
+          Close
+        </button>
+      </div>
+
+      {#if currentUiState}
+        <div class="compare-summary">
+          <span>Total Growth:</span>
+          <strong
+            class={[
+              'delta',
+              {
+                up: totalGrowthBytes > 0,
+                down: totalGrowthBytes < 0,
+              },
+            ]}
+          >
+            {formatDeltaBytes(totalGrowthBytes)}
+          </strong>
+        </div>
+      {/if}
+
+      <label class="unchanged-toggle">
+        <input type="checkbox" bind:checked={showUnchanged} />
+        Show unchanged folders
+      </label>
+
+      <div class="diff-list">
+        {#if diffRows.length === 0}
+          <div class="empty">No folder size differences detected.</div>
+        {:else}
+          {#each diffRows as row (row.id)}
+            <div class="diff-row">
+              <div class="diff-info">
+                <div class="diff-name" title={row.path}>{row.name}</div>
+                <div class="diff-path" title={row.path}>{row.path}</div>
+              </div>
+              <div class="diff-metrics">
+                <span
+                  class={[
+                    'delta',
+                    {
+                      up: row.deltaBytes > 0,
+                      down: row.deltaBytes < 0,
+                    },
+                  ]}
+                >
+                  {formatDeltaBytes(row.deltaBytes)}
+                </span>
+                <span class="diff-sub">
+                  {SizeCodec.humanize(row.previousBytes)} → {SizeCodec.humanize(row.currentBytes)}
+                </span>
+              </div>
+            </div>
+          {/each}
+        {/if}
+      </div>
+    </div>
+  {/if}
+
+  <div class="list-container">
+    {#if history.length === 0}
+      <div class="empty">
+        No snapshots yet. Snapshots save automatically when a scan finishes, or click Save Snapshot.
+      </div>
+    {:else}
+      {#each historyWithDeltas as { snap, delta } (snap.id)}
+        <div class="snap-item">
+          <div class="snap-main">
+            <div class="snap-title">
+              <span>{snap.label}</span>
+              {#if delta !== null}
+                <span
+                  class={[
+                    'delta-pill',
+                    {
+                      up: delta > 0,
+                      down: delta < 0,
+                    },
+                  ]}
+                >
+                  {formatDeltaBytes(delta)}
+                </span>
+              {/if}
+            </div>
+            <div class="snap-meta">
+              {new Date(snap.createdAt).toLocaleString()} ·
+              {snap.completedFolders}/{snap.totalFolders} folders ·
+              {snap.totalUniqueItems} items
+            </div>
+          </div>
+          <div class="snap-right">
+            <div class="snap-size">{SizeCodec.humanize(snap.totalBytes)}</div>
+            <div class="snap-actions">
+              <button
+                class="btn-mini"
+                disabled={!currentUiState || currentUiState.folders.length === 0}
+                onclick={() =>
+                  (selectedBaselineId =
+                    selectedBaselineId === snap.id ? null : snap.id)}
+              >
+                {selectedBaselineId === snap.id ? 'Comparing' : 'Compare'}
+              </button>
+              <button
+                class="btn-mini"
+                onclick={() => exportSnapshot(snap, 'csv')}
+                title="Export snapshot CSV"
+              >
+                CSV
+              </button>
+              <button
+                class="btn-mini"
+                onclick={() => exportSnapshot(snap, 'json')}
+                title="Export snapshot JSON"
+              >
+                JSON
+              </button>
+              <button
+                class="btn-mini"
+                onclick={() => handleDeleteSnapshot(snap.id)}
+                title="Delete snapshot"
+              >
+                ×
+              </button>
+            </div>
+          </div>
+        </div>
+      {/each}
+    {/if}
+  </div>
+</div>
+
+<style>
+  .history-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .snapshot-bar {
+    display: flex;
+    gap: 6px;
+  }
+
+  .snapshot-bar input {
+    flex: 1;
+    padding: 5px 8px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--surface);
+    font-size: 12px;
+  }
+
+  .btn-action,
+  .btn-ghost,
+  .btn-mini {
+    border: 1px solid var(--border);
+    background: var(--surface);
+    border-radius: 6px;
+    padding: 4px 8px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .btn-action:disabled,
+  .btn-mini:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  .btn-mini {
+    border-radius: 4px;
+    padding: 2px 6px;
+    font-size: 11px;
+    font-weight: 500;
+  }
+
+  .compare-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 8px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .compare-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 12px;
+  }
+
+  .compare-date {
+    color: var(--text-muted);
+    font-size: 11px;
+  }
+
+  .compare-summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 12px;
+  }
+
+  .unchanged-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 11px;
+    color: var(--text-muted);
+    cursor: pointer;
+  }
+
+  .diff-list {
+    max-height: 180px;
+    overflow-y: auto;
+    border-top: 1px solid var(--border);
+    padding-top: 4px;
+  }
+
+  .diff-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 5px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .diff-row:last-child {
+    border-bottom: none;
+  }
+
+  .diff-info {
+    min-width: 0;
+    flex: 1;
+  }
+  .diff-name {
+    font-weight: 600;
+    font-size: 12px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .diff-path {
+    font-size: 10px;
+    color: var(--text-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .diff-metrics {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    flex-shrink: 0;
+  }
+  .diff-sub {
+    font-size: 10px;
+    color: var(--text-muted);
+  }
+
+  .delta,
+  .delta-pill {
+    font-weight: 700;
+    font-size: 11px;
+    color: var(--text-muted);
+  }
+  .delta.up,
+  .delta-pill.up {
+    color: var(--warning);
+  }
+  .delta.down,
+  .delta-pill.down {
+    color: var(--success);
+  }
+
+  .delta-pill {
+    background: var(--surface-alt);
+    padding: 1px 6px;
+    border-radius: 999px;
+    font-size: 10px;
+  }
+
+  .list-container {
+    max-height: 320px;
+    overflow-y: auto;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--surface);
+  }
+
+  .empty {
+    padding: 16px 10px;
+    text-align: center;
+    color: var(--text-muted);
+    font-size: 12px;
+  }
+
+  .snap-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 10px;
+    border-bottom: 1px solid var(--border);
+  }
+  .snap-item:last-child {
+    border-bottom: none;
+  }
+
+  .snap-main {
+    min-width: 0;
+    flex: 1;
+  }
+
+  .snap-title {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-weight: 600;
+    font-size: 12px;
+  }
+
+  .snap-meta {
+    font-size: 10px;
+    color: var(--text-muted);
+    margin-top: 2px;
+  }
+
+  .snap-right {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 4px;
+    flex-shrink: 0;
+  }
+
+  .snap-size {
+    font-weight: 700;
+    font-size: 12px;
+  }
+
+  .snap-actions {
+    display: flex;
+    gap: 4px;
+  }
+</style>

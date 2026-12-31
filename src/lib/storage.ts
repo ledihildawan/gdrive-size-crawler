@@ -1,9 +1,12 @@
 import {
+  HISTORY_KEY,
+  MAX_SNAPSHOTS,
   NOTIFICATIONS_KEY,
   SCHEMA_VERSION,
   STORAGE_KEY,
   UI_STATE_KEY,
   type CrawlerUiState,
+  type ScanSnapshot,
   type SerializedSnapshot,
 } from './types';
 
@@ -73,6 +76,52 @@ export const Storage = {
 
   async setNotificationsEnabled(enabled: boolean): Promise<void> {
     await browser.storage.local.set({ [NOTIFICATIONS_KEY]: Boolean(enabled) });
+  },
+
+  async getHistory(): Promise<ScanSnapshot[]> {
+    try {
+      const result = await browser.storage.local.get(HISTORY_KEY);
+      const list = result[HISTORY_KEY];
+      return Array.isArray(list) ? (list as ScanSnapshot[]) : [];
+    } catch {
+      return [];
+    }
+  },
+
+  async saveHistorySnapshot(snapshot: ScanSnapshot): Promise<ScanSnapshot[]> {
+    const existing = await Storage.getHistory();
+    const next = [snapshot, ...existing.filter((s) => s.id !== snapshot.id)].slice(
+      0,
+      MAX_SNAPSHOTS,
+    );
+    await browser.storage.local.set({ [HISTORY_KEY]: next });
+    return next;
+  },
+
+  async deleteHistorySnapshot(id: string): Promise<ScanSnapshot[]> {
+    const existing = await Storage.getHistory();
+    const next = existing.filter((s) => s.id !== id);
+    await browser.storage.local.set({ [HISTORY_KEY]: next });
+    return next;
+  },
+
+  async clearHistory(): Promise<void> {
+    await browser.storage.local.remove(HISTORY_KEY);
+  },
+
+  watchHistory(callback: (history: ScanSnapshot[]) => void): () => void {
+    const listener = (
+      changes: Record<string, { newValue?: unknown }>,
+      areaName: string,
+    ) => {
+      if (areaName !== 'local') return;
+      if (HISTORY_KEY in changes) {
+        const val = changes[HISTORY_KEY]?.newValue;
+        callback(Array.isArray(val) ? (val as ScanSnapshot[]) : []);
+      }
+    };
+    browser.storage.onChanged.addListener(listener);
+    return () => browser.storage.onChanged.removeListener(listener);
   },
 
   watchUiState(callback: (state: CrawlerUiState | null) => void): () => void {
