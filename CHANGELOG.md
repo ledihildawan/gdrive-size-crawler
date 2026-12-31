@@ -10,6 +10,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Planned
 - **Dashboard & Storage Charts (Treemap / Bar Chart):** Full-page Dashboard with *Top Space Hogs* visualizations to spot the largest storage consumers at a glance.
 
+## [0.5.1] - 2026-12-31
+
+### Changed
+- **Side Panel UI & Typography (`src/entrypoints/sidepanel/`):** Refined light/dark surface tokens, streamlined above-the-fold hierarchy (single-row metric strip, Rescan URL moved to Settings, parent-only paths), capped long lists (50 items) with summary + Show more controls, and adopted self-hosted **Google Sans Variable** (`@fontsource-variable/google-sans`) with fluid `clamp()` typescale and modern `@container` range queries (`width <= 340px`, `width >= 480px`) by @ledihildawan in [a499f3f](https://github.com/ledihildawan/gdrive-size-crawler/commit/a499f3f)
+- **Hugeicons & Custom Branding (`HugeIcon.svelte`, `public/icon.svg`, `public/icon/*.png`):** Replaced all raw Unicode/text symbols with **Hugeicons** (`@iconify-json/hugeicons`) and replaced default starter icons with custom Drive Folder Size squircle SVG/PNG icons by @ledihildawan in [bc6fdb6](https://github.com/ledihildawan/gdrive-size-crawler/commit/bc6fdb6)
+
+### Fixed
+- **Toolbar Overflow:** Fixed `Tree | List` toggle clipping on narrow Side Panel widths by adding `min-width: 0` on the filter input by @ledihildawan in [2a95567](https://github.com/ledihildawan/gdrive-size-crawler/commit/2a95567)
+
 ## [0.5.0] - 2026-12-31
 
 ### Added
@@ -43,7 +52,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Progress Persistence & Export:** Automatic state persistence via `chrome.storage.local` and one-click **CSV** / **JSON** report downloads.
 - **Engineering & Release Infrastructure:** GitHub Actions CI, Changesets versioning, tag-driven GitHub Releases, and `AGENTS.md` guidelines.
 
-[Unreleased]: https://github.com/ledihildawan/gdrive-size-crawler/compare/v0.5.0...HEAD
+[Unreleased]: https://github.com/ledihildawan/gdrive-size-crawler/compare/v0.5.1...HEAD
+[0.5.1]: https://github.com/ledihildawan/gdrive-size-crawler/compare/v0.5.0...v0.5.1
 [0.5.0]: https://github.com/ledihildawan/gdrive-size-crawler/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/ledihildawan/gdrive-size-crawler/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/ledihildawan/gdrive-size-crawler/compare/v0.2.0...v0.3.0

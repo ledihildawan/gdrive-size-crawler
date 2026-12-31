@@ -1,6 +1,6 @@
 {
   "name": "gdrive-size-crawler",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "private": true,
   "author": "ledihildawan <lhildawan@gmail.com>",
   "description": "Chrome extension to calculate unique file sizes across nested Google Drive folders with auto-scroll, side panel UI, and CSV/JSON export.",
