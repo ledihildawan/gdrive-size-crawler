@@ -11,6 +11,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Dashboard & Storage Charts (Treemap / Bar Chart):** Full-page Dashboard with *Top Space Hogs* visualizations to spot the largest storage consumers at a glance.
 
+## [0.9.2] - 2027-01-01
+
+Fixes file and folder name extraction using semantic Drive DOM selectors, resets folder subtrees on parent rescan, and adds CLI Markdown linting with Lefthook pre-commit hooks.
+
+### Fixed
+
+- **Clean File & Folder Name Extraction (`src/lib/drive-dom.ts`):** Added `extractRowName()` prioritizing semantic `strong`, `[data-id][dir="auto"]`, `innerText`, and `textContent` on the first cell before `[data-tooltip]`, preventing off-screen rows from falling back to raw Drive IDs or `" Video"` suffixes from breaking extension parsing by [@ledihildawan](https://github.com/ledihildawan) in [f046e48](https://github.com/ledihildawan/gdrive-size-crawler/commit/f046e48) and [fa49f5e](https://github.com/ledihildawan/gdrive-size-crawler/commit/fa49f5e)
+- **Recursive Subtree Rescan (`src/lib/folder-tree.ts`, `src/lib/crawler.ts`):** Added `FolderTree.descendantsOf()` and updated `DriveCrawler.rescan()` to clear `#visitedIds` and node totals across the target folder's descendants so rescanning a parent folder re-crawls its subfolders by [@ledihildawan](https://github.com/ledihildawan) in [646bfa2](https://github.com/ledihildawan/gdrive-size-crawler/commit/646bfa2)
+
+### Changed
+
+- **PR Workflow, Markdown Linting & Lefthook Hooks (`.markdownlint-cli2.jsonc`, `lefthook.yml`, `AGENTS.md`):** Enforced Pull Request + `--body-file` CLI Markdown safety in `AGENTS.md`, integrated `markdownlint-cli2` into `pnpm lint`, and added parallel `lefthook` pre-commit (`oxlint`, `markdownlint-cli2`, `svelte-check`) and Conventional Commits `commit-msg` hooks by [@ledihildawan](https://github.com/ledihildawan) in [a81be27](https://github.com/ledihildawan/gdrive-size-crawler/commit/a81be27), [82f7690](https://github.com/ledihildawan/gdrive-size-crawler/commit/82f7690), and [39e167c](https://github.com/ledihildawan/gdrive-size-crawler/commit/39e167c)
+
 ## [0.9.1] - 2027-01-01
 
 Enforces a 12px minimum font floor, adds in-tab SPA folder/file navigation, skips Drive shortcut rows during scans, and unifies Light/Dark tokens with Evenlab.
@@ -153,7 +166,8 @@ Adds Chrome desktop notifications when a Google Drive scan queue finishes.
 - **Progress Persistence & Export:** Automatic state persistence via `chrome.storage.local` and one-click **CSV** / **JSON** report downloads.
 - **Engineering & Release Infrastructure:** GitHub Actions CI, Changesets versioning, tag-driven GitHub Releases, and `AGENTS.md` guidelines.
 
-[Unreleased]: https://github.com/ledihildawan/gdrive-size-crawler/compare/v0.9.1...HEAD
+[Unreleased]: https://github.com/ledihildawan/gdrive-size-crawler/compare/v0.9.2...HEAD
+[0.9.2]: https://github.com/ledihildawan/gdrive-size-crawler/compare/v0.9.1...v0.9.2
 [0.9.1]: https://github.com/ledihildawan/gdrive-size-crawler/compare/v0.9.0...v0.9.1
 [0.9.0]: https://github.com/ledihildawan/gdrive-size-crawler/compare/v0.8.0...v0.9.0
 [0.8.0]: https://github.com/ledihildawan/gdrive-size-crawler/compare/v0.7.0...v0.8.0
