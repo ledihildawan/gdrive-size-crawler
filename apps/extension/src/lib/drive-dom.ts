@@ -22,14 +22,16 @@ const extractRowName = (row: HTMLElement, id: string): string => {
     'td:first-child, [role="gridcell"]:first-child',
   );
   const candidates = [
+    firstCell?.querySelector<HTMLElement>('strong')?.textContent,
+    firstCell?.querySelector<HTMLElement>('[data-id][dir="auto"]')?.textContent,
+    firstCell?.innerText,
+    firstCell?.textContent,
     firstCell
       ?.querySelector<HTMLElement>('[data-tooltip]')
       ?.getAttribute('data-tooltip'),
     firstCell
       ?.querySelector<HTMLElement>('[aria-label]')
       ?.getAttribute('aria-label'),
-    firstCell?.innerText,
-    firstCell?.textContent,
     row.innerText,
   ];
   for (const raw of candidates) {
