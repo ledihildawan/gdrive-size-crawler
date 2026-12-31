@@ -50,6 +50,17 @@ export const extractFolderId = (input: string): string | null => {
   return null;
 };
 
+export const extractAccountKey = (url: string | null | undefined): string => {
+  if (!url) return 'u0';
+  const match = url.match(/\/drive\/u\/(\d+)/i);
+  return match?.[1] ? `u${match[1]}` : 'u0';
+};
+
+export const formatAccountLabel = (accountKey: string): string => {
+  const match = accountKey.match(/^u(\d+)$/);
+  return match?.[1] ? `u/${match[1]}` : accountKey;
+};
+
 const DIGIT_RANGES: ReadonlyArray<[number, number]> = [
   [0xff10, 0xff19],
   [0x0660, 0x0669],

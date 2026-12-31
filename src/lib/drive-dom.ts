@@ -1,4 +1,4 @@
-import { SizeCodec } from './utils';
+import { extractAccountKey, SizeCodec } from './utils';
 
 const FOLDER_ARIA_RE =
   /\b(folder|dossier|ordner|carpeta|pasta|cartella|map|папка|тека|フォルダ|文件夹|資料夾|폴더|مجلد|mappe)\b/i;
@@ -27,6 +27,10 @@ const getBasePath = (): string => {
 };
 
 export const DriveDOM = {
+  getAccountKey(): string {
+    return extractAccountKey(window.location.href);
+  },
+
   parseLocation(): { id: string; url: string } {
     const url = window.location.href.split(/[?#]/)[0] ?? window.location.href;
     const seg = url.match(/\/folders\/([^/]+)/);

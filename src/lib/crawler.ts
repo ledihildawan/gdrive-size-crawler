@@ -28,6 +28,7 @@ import { extractFolderId, hashText, SizeCodec } from './utils';
 export type StateChangeListener = (state: CrawlerUiState) => void;
 
 export class DriveCrawler {
+  #accountKey = DriveDOM.getAccountKey();
   #tree = new FolderTree();
   #queue = new FolderQueue();
   #visitedIds = new Set<string>();
@@ -147,24 +148,29 @@ export class DriveCrawler {
 
   async #save(): Promise<boolean> {
     if (!this.#dirty) return false;
-    const ok = await Storage.saveSnapshot({
-      version: SCHEMA_VERSION,
-      appVersion: APP_VERSION,
-      strategy: this.#strategy,
-      graph: this.#tree.serialize(true),
-      queue: this.#queue.toArray(),
-      visited: Array.from(this.#visitedIds),
-      globalItems: Array.from(this.#globalItems.entries()),
-      globalBytes: this.#globalBytes,
-      savedAt: Date.now(),
-    });
+    const ok = await Storage.saveSnapshot(
+      {
+        version: SCHEMA_VERSION,
+        appVersion: APP_VERSION,
+        strategy: this.#strategy,
+        graph: this.#tree.serialize(true),
+        queue: this.#queue.toArray(),
+        visited: Array.from(this.#visitedIds),
+        globalItems: Array.from(this.#globalItems.entries()),
+        globalBytes: this.#globalBytes,
+        savedAt: Date.now(),
+      },
+      this.#accountKey,
+    );
     if (ok) this.#dirty = false;
     return ok;
   }
 
   async init(): Promise<this> {
     this.#attach();
-    const data = await Storage.loadSnapshot();
+    this.#accountKey = DriveDOM.getAccountKey();
+    await Storage.registerAccount(this.#accountKey);
+    const data = await Storage.loadSnapshot(this.#accountKey);
     if (data) {
       this.#tree.load(data.graph || []);
       this.#queue.load(data.queue || []);
@@ -261,6 +267,7 @@ export class DriveCrawler {
     const activeNode: FolderNode | null = this.#tree.get(locId);
 
     return {
+      accountKey: this.#accountKey,
       running: this.#timer !== null,
       phase: this.#phase,
       strategy: this.#strategy,
@@ -301,7 +308,7 @@ export class DriveCrawler {
 
   #emitState(): void {
     const state = this.getUiState();
-    void Storage.saveUiState(state);
+    void Storage.saveUiState(state, this.#accountKey);
     for (const listener of this.#listeners) {
       listener(state);
     }
@@ -662,7 +669,7 @@ export class DriveCrawler {
     this.#dirty = false;
     this.#lastNotice = 'Cleared saved progress.';
     this.#lastRemainingSec = 0;
-    await Storage.clearAll();
+    await Storage.clearAll(this.#accountKey);
     this.#emitState();
     return this;
   }
@@ -671,7 +678,7 @@ export class DriveCrawler {
     const uiState = this.getUiState();
     if (uiState.folders.length === 0) return;
     const snapshot = createScanSnapshotFromUiState(uiState);
-    void Storage.saveHistorySnapshot(snapshot);
+    void Storage.saveHistorySnapshot(snapshot, this.#accountKey);
   }
 
   buildExport(options: ExportOptions = {}) {
