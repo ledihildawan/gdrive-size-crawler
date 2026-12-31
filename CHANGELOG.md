@@ -10,6 +10,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Planned
 - **Dashboard & Storage Charts (Treemap / Bar Chart):** Full-page Dashboard with *Top Space Hogs* visualizations to spot the largest storage consumers at a glance.
 
+## [0.8.0] - 2026-12-31
+
+Adds multilingual SVG file-type classification, Drive account storage quota correlation, a context-aware primary action button, and an Evenlab-calibrated Light/Dark theme.
+
+### Added
+- **Multilingual SVG File Classification (`src/lib/drive-dom.ts`, `src/lib/utils.ts`, `src/lib/crawler.ts`):** Added `classifyFileTitle()` and language-independent SVG color/geometry fallback detection (`detectFileHintFromRow()`) so extensionless files and Google Workspace documents are accurately categorized across Drive locales by [@ledihildawan](https://github.com/ledihildawan) in [f6bf5de](https://github.com/ledihildawan/gdrive-size-crawler/commit/f6bf5de)
+- **Drive Storage Quota Bar (`src/lib/drive-dom.ts`, `src/lib/types.ts`, `src/entrypoints/sidepanel/App.svelte`):** Parsed account storage usage/capacity from `[data-target="quota"]` across locales and displayed a **Drive Storage** progress bar correlated with My Drive scanned bytes (hidden under *Shared with me*) by [@ledihildawan](https://github.com/ledihildawan) in [f6bf5de](https://github.com/ledihildawan/gdrive-size-crawler/commit/f6bf5de)
+
+### Changed
+- **Context-Aware Primary CTA & Category Pills (`src/entrypoints/sidepanel/App.svelte`, `src/entrypoints/sidepanel/FilesPanel.svelte`):** Switched the primary action button dynamically between **Start Scan**, **Resume Scan**, **Pause**, and **Rescan Folder** when the active folder is already `Done`, and replaced ambiguous `100%` category labels with file count + size by [@ledihildawan](https://github.com/ledihildawan) in [f6bf5de](https://github.com/ledihildawan/gdrive-size-crawler/commit/f6bf5de)
+- **Evenlab Color System (`src/entrypoints/sidepanel/evenlab.css`, `src/entrypoints/sidepanel/app.css`):** Integrated `evenlab.css` (`--l`, `--c`, `--h` → `--evenlch` / `--evenlch-text`) for WCAG-safe semantic buttons and calibrated Light/Dark surface and accent tokens by [@ledihildawan](https://github.com/ledihildawan) in [f6bf5de](https://github.com/ledihildawan/gdrive-size-crawler/commit/f6bf5de)
+
 ## [0.7.0] - 2026-12-31
 
 Adds an extension-origin IndexedDB file catalog with extension/category classification and a new **Files** tab in the Side Panel.
@@ -100,7 +112,8 @@ Adds Chrome desktop notifications when a Google Drive scan queue finishes.
 - **Progress Persistence & Export:** Automatic state persistence via `chrome.storage.local` and one-click **CSV** / **JSON** report downloads.
 - **Engineering & Release Infrastructure:** GitHub Actions CI, Changesets versioning, tag-driven GitHub Releases, and `AGENTS.md` guidelines.
 
-[Unreleased]: https://github.com/ledihildawan/gdrive-size-crawler/compare/v0.7.0...HEAD
+[Unreleased]: https://github.com/ledihildawan/gdrive-size-crawler/compare/v0.8.0...HEAD
+[0.8.0]: https://github.com/ledihildawan/gdrive-size-crawler/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/ledihildawan/gdrive-size-crawler/compare/v0.6.1...v0.7.0
 [0.6.1]: https://github.com/ledihildawan/gdrive-size-crawler/compare/v0.6.0...v0.6.1
 [0.6.0]: https://github.com/ledihildawan/gdrive-size-crawler/compare/v0.5.2...v0.6.0
