@@ -52,4 +52,5 @@ jobs:
         with:
           name: gdrive-size-crawler-chrome-mv3
           path: apps/extension/.output/*.zip
+          include-hidden-files: true
           retention-days: 14
