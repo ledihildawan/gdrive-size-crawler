@@ -47,6 +47,8 @@
   --danger: #dc2626;
   --danger-soft: rgba(220, 38, 38, 0.12);
   --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.04);
+  --shadow-popover: 0 10px 24px rgba(15, 23, 42, 0.12),
+    0 2px 6px rgba(15, 23, 42, 0.06);
 }
 
 @media (prefers-color-scheme: dark) {
@@ -72,6 +74,8 @@
     --danger: #ef4444;
     --danger-soft: rgba(239, 68, 68, 0.15);
     --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.28);
+    --shadow-popover: 0 12px 28px rgba(0, 0, 0, 0.42),
+      0 2px 8px rgba(0, 0, 0, 0.24);
   }
 }
 
@@ -124,4 +128,100 @@ button:focus-visible {
 
 ::-webkit-scrollbar-thumb:hover {
   background: var(--text-muted);
+}
+
+/* Modern Customizable Viewport-Aware <select> Popover */
+@supports (appearance: base-select) {
+  select,
+  ::picker(select) {
+    appearance: base-select;
+  }
+
+  select {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+    transition: background 0.15s ease, border-color 0.15s ease;
+  }
+
+  select:hover:not(:disabled) {
+    background: var(--surface-hover);
+    border-color: var(--border-strong);
+  }
+
+  select::picker-icon {
+    color: var(--text-muted);
+    transition: transform 0.16s ease, color 0.16s ease;
+  }
+
+  select:open::picker-icon {
+    transform: rotate(180deg);
+    color: var(--text);
+  }
+
+  ::picker(select) {
+    margin-block: 4px;
+    padding: 4px;
+    min-width: anchor-size(width);
+    max-height: min(260px, 50vh);
+    overflow-y: auto;
+    background: var(--surface-elevated);
+    color: var(--text);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-popover);
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+    transition:
+      opacity 0.14s ease,
+      transform 0.14s ease,
+      overlay 0.14s allow-discrete,
+      display 0.14s allow-discrete;
+  }
+
+  select:open::picker(select) {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+
+  @starting-style {
+    select:open::picker(select) {
+      opacity: 0;
+      transform: translateY(-4px) scale(0.98);
+    }
+  }
+
+  select option {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 10px;
+    border-radius: var(--radius-sm);
+    font-family: var(--font-sans);
+    font-size: var(--text-sm);
+    font-weight: 500;
+    color: var(--text-secondary);
+    cursor: pointer;
+    transition: background 0.12s ease, color 0.12s ease;
+  }
+
+  select option:hover,
+  select option:focus-visible {
+    background: var(--surface-hover);
+    color: var(--text);
+  }
+
+  select option:checked {
+    background: var(--primary-soft);
+    color: var(--primary);
+    font-weight: 600;
+  }
+
+  select option::checkmark {
+    order: 1;
+    margin-left: auto;
+    color: var(--primary);
+    font-size: var(--text-xs);
+  }
 }
