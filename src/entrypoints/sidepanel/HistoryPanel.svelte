@@ -314,9 +314,11 @@
 
   .snapshot-bar input {
     flex: 1;
-    padding: 5px 8px;
+    min-width: 0;
+    height: 30px;
+    padding: 0 9px;
     border: 1px solid var(--border);
-    border-radius: 6px;
+    border-radius: var(--radius-sm);
     background: var(--surface);
     font-size: 12px;
   }
@@ -324,13 +326,20 @@
   .btn-action,
   .btn-ghost,
   .btn-mini {
-    border: 1px solid var(--border);
+    border: 1px solid var(--border-strong);
     background: var(--surface);
-    border-radius: 6px;
-    padding: 4px 8px;
+    border-radius: var(--radius-sm);
+    padding: 4px 9px;
     font-size: 12px;
     font-weight: 600;
+    color: var(--text-secondary);
     cursor: pointer;
+  }
+  .btn-action:hover:not(:disabled),
+  .btn-ghost:hover:not(:disabled),
+  .btn-mini:hover:not(:disabled) {
+    background: var(--surface-hover);
+    color: var(--text);
   }
 
   .btn-action:disabled,

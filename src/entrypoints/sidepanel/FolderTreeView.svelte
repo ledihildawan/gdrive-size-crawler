@@ -213,7 +213,7 @@
   .list-container {
     flex: 1;
     min-height: 160px;
-    max-height: 360px;
+    max-height: 340px;
     overflow-y: auto;
     border: 1px solid var(--border);
     border-radius: var(--radius);
@@ -221,7 +221,7 @@
   }
 
   .empty {
-    padding: 20px 12px;
+    padding: 28px 14px;
     text-align: center;
     color: var(--text-muted);
     font-size: 12px;
@@ -233,6 +233,10 @@
     gap: 6px;
     padding: 7px 10px;
     border-bottom: 1px solid var(--border);
+    transition: background 0.12s;
+  }
+  .tree-item:hover {
+    background: var(--surface-hover);
   }
   .tree-item:last-child {
     border-bottom: none;
@@ -252,6 +256,9 @@
     border: none;
     padding: 0;
     cursor: pointer;
+    color: var(--text-secondary);
+  }
+  .chevron:hover {
     color: var(--text);
   }
 
@@ -261,6 +268,7 @@
   }
 
   .folder-name {
+    font-size: 12px;
     font-weight: 600;
     white-space: nowrap;
     overflow: hidden;
@@ -278,6 +286,7 @@
   .folder-meta-line {
     font-size: 10px;
     color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
   }
 
   .folder-meta {
@@ -291,6 +300,7 @@
   .folder-size {
     font-weight: 700;
     font-size: 12px;
+    font-variant-numeric: tabular-nums;
   }
 
   .folder-actions {
@@ -301,17 +311,18 @@
 
   .status-pill {
     font-size: 10px;
+    font-weight: 600;
     padding: 1px 6px;
     border-radius: 999px;
     background: var(--surface-alt);
     color: var(--text-muted);
   }
   .status-pill.done {
-    background: rgba(30, 142, 62, 0.14);
+    background: var(--success-soft);
     color: var(--success);
   }
   .status-pill.scanning {
-    background: rgba(26, 115, 232, 0.14);
+    background: var(--primary-soft);
     color: var(--primary);
   }
 
@@ -319,15 +330,17 @@
     border: 1px solid var(--border);
     background: var(--bg);
     border-radius: 4px;
-    padding: 1px 5px;
+    padding: 1px 6px;
     font-size: 11px;
     cursor: pointer;
+    color: var(--text-secondary);
   }
   .btn-mini:hover:not(:disabled) {
     background: var(--surface-alt);
+    color: var(--text);
   }
   .btn-mini:disabled {
-    opacity: 0.5;
+    opacity: 0.45;
     cursor: not-allowed;
   }
 </style>

@@ -297,6 +297,7 @@
           </span>
         {/if}
         <span class={`badge ${phaseBadgeClass(uiState?.phase)}`}>
+          <span class="status-dot"></span>
           {#if uiState?.phase === Phase.COOLDOWN && uiState.remainingSec > 0}
             COOLDOWN {uiState.remainingSec}s
           {:else}
@@ -492,22 +493,22 @@
 
   <section class="stats-grid">
     <div class="stat-box">
-      <span class="stat-val">{uiState?.summary.totalSize ?? '0 B'}</span>
       <span class="stat-lbl">Unique Size</span>
+      <span class="stat-val">{uiState?.summary.totalSize ?? '0 B'}</span>
     </div>
     <div class="stat-box">
-      <span class="stat-val">{uiState?.summary.totalUniqueItems ?? 0}</span>
       <span class="stat-lbl">Unique Files</span>
+      <span class="stat-val">{uiState?.summary.totalUniqueItems ?? 0}</span>
     </div>
     <div class="stat-box">
-      <span class="stat-val">
-        {uiState?.summary.completedFolders ?? 0}/{uiState?.summary.totalFolders ?? 0}
-      </span>
       <span class="stat-lbl">Folders Done</span>
+      <span class="stat-val">
+        {uiState?.summary.completedFolders ?? 0}<span class="stat-muted">/{uiState?.summary.totalFolders ?? 0}</span>
+      </span>
     </div>
     <div class="stat-box">
-      <span class="stat-val">{uiState?.summary.queueSize ?? 0}</span>
       <span class="stat-lbl">In Queue</span>
+      <span class="stat-val">{uiState?.summary.queueSize ?? 0}</span>
     </div>
   </section>
 
@@ -516,19 +517,22 @@
       class={{ active: activeTab === 'folders' }}
       onclick={() => (activeTab = 'folders')}
     >
-      Folders ({uiState?.folders.length ?? 0})
+      <span>Folders</span>
+      <span class="tab-count">{uiState?.folders.length ?? 0}</span>
     </button>
     <button
       class={{ active: activeTab === 'queue' }}
       onclick={() => (activeTab = 'queue')}
     >
-      Queue ({uiState?.queue.length ?? 0})
+      <span>Queue</span>
+      <span class="tab-count">{uiState?.queue.length ?? 0}</span>
     </button>
     <button
       class={{ active: activeTab === 'history' }}
       onclick={() => (activeTab = 'history')}
     >
-      History ({history.length})
+      <span>History</span>
+      <span class="tab-count">{history.length}</span>
     </button>
   </section>
 
@@ -690,6 +694,8 @@
     gap: 10px;
     padding: 12px;
     min-height: 100vh;
+    max-width: 100%;
+    overflow-x: hidden;
   }
 
   .header {
@@ -707,33 +713,46 @@
 
   h1 {
     margin: 0;
-    font-size: 15px;
+    font-size: 14px;
     font-weight: 700;
+    letter-spacing: -0.01em;
   }
 
   .header-badges {
     display: flex;
     align-items: center;
     gap: 6px;
+    flex-shrink: 0;
   }
 
   .account-pill,
   .account-select {
     font-size: 11px;
     font-weight: 600;
-    padding: 2px 7px;
+    padding: 2px 8px;
     border-radius: 999px;
     background: var(--surface);
     border: 1px solid var(--border);
-    color: var(--text-muted);
+    color: var(--text-secondary);
   }
 
   .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
     padding: 2px 8px;
     border-radius: 999px;
-    font-size: 11px;
-    font-weight: 600;
-    letter-spacing: 0.02em;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .status-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
   }
 
   .badge-idle {
@@ -742,16 +761,24 @@
     border: 1px solid var(--border);
   }
   .badge-scanning {
-    background: rgba(26, 115, 232, 0.14);
+    background: var(--primary-soft);
     color: var(--primary);
   }
+  .badge-scanning .status-dot {
+    animation: pulse 1.4s ease-in-out infinite;
+  }
   .badge-cooldown {
-    background: rgba(217, 119, 6, 0.15);
+    background: var(--warning-soft);
     color: var(--warning);
   }
   .badge-done {
-    background: rgba(30, 142, 62, 0.15);
+    background: var(--success-soft);
     color: var(--success);
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.35; }
   }
 
   .connect-banner,
@@ -760,19 +787,20 @@
     align-items: center;
     justify-content: space-between;
     gap: 8px;
-    padding: 8px 10px;
-    border-radius: var(--radius);
+    padding: 7px 10px;
+    border-radius: var(--radius-sm);
     font-size: 12px;
   }
 
   .connect-banner {
-    background: rgba(217, 119, 6, 0.12);
-    border: 1px solid rgba(217, 119, 6, 0.3);
+    background: var(--warning-soft);
+    border: 1px solid rgba(245, 158, 11, 0.25);
+    color: var(--text);
   }
 
   .error-banner {
-    background: rgba(220, 38, 38, 0.12);
-    border: 1px solid rgba(220, 38, 38, 0.3);
+    background: var(--danger-soft);
+    border: 1px solid rgba(239, 68, 68, 0.28);
     color: var(--danger);
   }
 
@@ -780,18 +808,21 @@
     background: var(--surface);
     border: 1px solid var(--border);
     border-radius: var(--radius);
-    padding: 10px;
+    padding: 10px 12px;
+    box-shadow: var(--shadow-sm);
   }
 
   .card-label {
-    font-size: 11px;
+    font-size: 10px;
+    font-weight: 600;
     color: var(--text-muted);
     text-transform: uppercase;
-    letter-spacing: 0.04em;
-    margin-bottom: 2px;
+    letter-spacing: 0.06em;
+    margin-bottom: 3px;
   }
 
   .active-name {
+    font-size: 13px;
     font-weight: 600;
     white-space: nowrap;
     overflow: hidden;
@@ -804,12 +835,15 @@
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+    margin-top: 1px;
   }
 
   .notice {
     margin-top: 6px;
+    padding-top: 6px;
+    border-top: 1px solid var(--border);
     font-size: 11px;
-    color: var(--primary);
+    color: var(--text-secondary);
   }
 
   .controls {
@@ -822,21 +856,27 @@
   }
 
   .btn {
+    height: 32px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     border: 1px solid transparent;
-    border-radius: 6px;
-    padding: 7px 10px;
+    border-radius: var(--radius-sm);
+    padding: 0 12px;
+    font-size: 12px;
     font-weight: 600;
     cursor: pointer;
-    transition: opacity 0.15s, background 0.15s;
+    transition: background 0.15s, border-color 0.15s, opacity 0.15s;
   }
 
   .btn:disabled {
-    opacity: 0.5;
+    opacity: 0.45;
     cursor: not-allowed;
   }
 
   .btn-sm {
-    padding: 4px 8px;
+    height: 28px;
+    padding: 0 10px;
     font-size: 12px;
   }
 
@@ -855,22 +895,30 @@
 
   .btn-secondary {
     background: var(--surface);
-    border-color: var(--border);
+    border-color: var(--border-strong);
+    color: var(--text-secondary);
   }
   .btn-secondary:hover:not(:disabled) {
-    background: var(--surface-alt);
+    background: var(--surface-hover);
+    color: var(--text);
   }
 
   .btn-icon {
+    width: 32px;
+    padding: 0;
     background: var(--surface);
-    border-color: var(--border);
-    padding: 7px 10px;
+    border-color: var(--border-strong);
+    color: var(--text-secondary);
+  }
+  .btn-icon:hover:not(:disabled) {
+    background: var(--surface-hover);
+    color: var(--text);
   }
 
   .settings-card {
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    gap: 10px;
   }
 
   .setting-row {
@@ -878,24 +926,33 @@
     align-items: center;
     justify-content: space-between;
     gap: 8px;
+    font-size: 12px;
   }
 
   .segmented {
     display: inline-flex;
+    flex-shrink: 0;
+    background: var(--surface-alt);
     border: 1px solid var(--border);
-    border-radius: 6px;
-    overflow: hidden;
+    border-radius: var(--radius-sm);
+    padding: 2px;
+    gap: 2px;
   }
   .segmented button {
     border: none;
-    background: var(--surface);
-    padding: 3px 10px;
-    font-size: 12px;
+    background: transparent;
+    padding: 3px 8px;
+    border-radius: 4px;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text-muted);
     cursor: pointer;
+    transition: background 0.15s, color 0.15s;
   }
   .segmented button.active {
-    background: var(--primary);
-    color: #fff;
+    background: var(--surface-elevated);
+    color: var(--text);
+    box-shadow: var(--shadow-sm);
   }
 
   .checkbox-label {
@@ -903,27 +960,34 @@
     align-items: center;
     gap: 6px;
     font-size: 12px;
+    color: var(--text-secondary);
     cursor: pointer;
+  }
+  .checkbox-label input {
+    accent-color: var(--primary);
   }
 
   .setting-grid {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
-    gap: 6px;
+    gap: 8px;
   }
   .setting-grid label {
     display: flex;
     flex-direction: column;
-    gap: 3px;
+    gap: 4px;
     font-size: 11px;
     color: var(--text-muted);
   }
   .setting-grid input {
     width: 100%;
-    padding: 4px 6px;
-    border: 1px solid var(--border);
-    border-radius: 4px;
+    height: 28px;
+    padding: 0 8px;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-sm);
     background: var(--bg);
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
   }
 
   .rescan-form {
@@ -932,11 +996,19 @@
   }
   .rescan-form input {
     flex: 1;
-    padding: 6px 8px;
+    min-width: 0;
+    height: 30px;
+    padding: 0 10px;
     border: 1px solid var(--border);
-    border-radius: 6px;
+    border-radius: var(--radius-sm);
     background: var(--surface);
     font-size: 12px;
+  }
+  .rescan-form input::placeholder {
+    color: var(--text-muted);
+  }
+  .rescan-form .btn-sm {
+    height: 30px;
   }
 
   .stats-grid {
@@ -948,63 +1020,111 @@
   .stat-box {
     background: var(--surface);
     border: 1px solid var(--border);
-    border-radius: var(--radius);
+    border-radius: var(--radius-sm);
     padding: 8px 10px;
     display: flex;
     flex-direction: column;
-  }
-  .stat-val {
-    font-size: 14px;
-    font-weight: 700;
+    gap: 2px;
   }
   .stat-lbl {
-    font-size: 11px;
+    font-size: 10px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--text-muted);
+  }
+  .stat-val {
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    font-variant-numeric: tabular-nums;
+  }
+  .stat-muted {
+    font-weight: 500;
     color: var(--text-muted);
   }
 
   .tabs-bar {
     display: flex;
-    border-bottom: 1px solid var(--border);
-    gap: 4px;
+    background: var(--surface-alt);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 3px;
+    gap: 3px;
   }
   .tabs-bar button {
-    background: none;
+    flex: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    background: transparent;
     border: none;
-    border-bottom: 2px solid transparent;
-    padding: 6px 10px;
+    border-radius: 4px;
+    padding: 5px 6px;
     cursor: pointer;
     color: var(--text-muted);
+    font-size: 12px;
     font-weight: 600;
+    transition: background 0.15s, color 0.15s;
+  }
+  .tabs-bar button:hover {
+    color: var(--text);
   }
   .tabs-bar button.active {
+    background: var(--surface-elevated);
+    color: var(--text);
+    box-shadow: var(--shadow-sm);
+  }
+  .tab-count {
+    font-size: 10px;
+    font-weight: 600;
+    padding: 1px 5px;
+    border-radius: 999px;
+    background: var(--bg);
+    color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
+  }
+  .tabs-bar button.active .tab-count {
+    background: var(--primary-soft);
     color: var(--primary);
-    border-bottom-color: var(--primary);
   }
 
   .toolbar {
     display: flex;
+    align-items: center;
     gap: 6px;
+    min-width: 0;
   }
   .toolbar input {
     flex: 1;
-    padding: 5px 8px;
+    min-width: 0;
+    height: 30px;
+    padding: 0 9px;
     border: 1px solid var(--border);
-    border-radius: 6px;
+    border-radius: var(--radius-sm);
     background: var(--surface);
     font-size: 12px;
   }
   .toolbar select {
-    padding: 5px 6px;
+    flex-shrink: 0;
+    height: 30px;
+    padding: 0 6px;
     border: 1px solid var(--border);
-    border-radius: 6px;
+    border-radius: var(--radius-sm);
     background: var(--surface);
-    font-size: 12px;
+    font-size: 11px;
+    color: var(--text-secondary);
+  }
+  .toolbar .segmented {
+    height: 30px;
+    align-items: center;
   }
 
   .list-container {
     flex: 1;
     min-height: 160px;
-    max-height: 360px;
+    max-height: 340px;
     overflow-y: auto;
     border: 1px solid var(--border);
     border-radius: var(--radius);
@@ -1012,7 +1132,7 @@
   }
 
   .empty {
-    padding: 20px 12px;
+    padding: 28px 14px;
     text-align: center;
     color: var(--text-muted);
     font-size: 12px;
@@ -1025,6 +1145,10 @@
     gap: 8px;
     padding: 8px 10px;
     border-bottom: 1px solid var(--border);
+    transition: background 0.12s;
+  }
+  .folder-item:hover {
+    background: var(--surface-hover);
   }
   .folder-item:last-child {
     border-bottom: none;
@@ -1036,6 +1160,7 @@
   }
   .folder-name {
     font-weight: 600;
+    font-size: 12px;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -1066,6 +1191,7 @@
   .folder-size {
     font-weight: 700;
     font-size: 12px;
+    font-variant-numeric: tabular-nums;
   }
   .folder-actions {
     display: flex;
@@ -1075,17 +1201,18 @@
 
   .status-pill {
     font-size: 10px;
+    font-weight: 600;
     padding: 1px 6px;
     border-radius: 999px;
     background: var(--surface-alt);
     color: var(--text-muted);
   }
   .status-pill.done {
-    background: rgba(30, 142, 62, 0.14);
+    background: var(--success-soft);
     color: var(--success);
   }
   .status-pill.scanning {
-    background: rgba(26, 115, 232, 0.14);
+    background: var(--primary-soft);
     color: var(--primary);
   }
 
@@ -1093,18 +1220,21 @@
     border: 1px solid var(--border);
     background: var(--bg);
     border-radius: 4px;
-    padding: 1px 5px;
+    padding: 1px 6px;
     font-size: 11px;
     cursor: pointer;
+    color: var(--text-secondary);
   }
   .btn-mini:hover:not(:disabled) {
     background: var(--surface-alt);
+    color: var(--text);
   }
 
   .rank {
     color: var(--text-muted);
     margin-right: 4px;
     font-size: 11px;
+    font-variant-numeric: tabular-nums;
   }
 
   .queue-actions {
@@ -1117,8 +1247,9 @@
   .footer-wrap {
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    gap: 8px;
     padding-top: 4px;
+    border-top: 1px solid var(--border);
   }
 
   .export-option {
