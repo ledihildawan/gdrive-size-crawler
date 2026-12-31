@@ -17,6 +17,31 @@ export interface BreadcrumbSegment {
   name: string;
 }
 
+const extractRowName = (row: HTMLElement, id: string): string => {
+  const firstCell = row.querySelector<HTMLElement>(
+    'td:first-child, [role="gridcell"]:first-child',
+  );
+  const candidates = [
+    firstCell
+      ?.querySelector<HTMLElement>('[data-tooltip]')
+      ?.getAttribute('data-tooltip'),
+    firstCell
+      ?.querySelector<HTMLElement>('[aria-label]')
+      ?.getAttribute('aria-label'),
+    firstCell?.innerText,
+    firstCell?.textContent,
+    row.innerText,
+  ];
+  for (const raw of candidates) {
+    const line = (raw || '')
+      .split('\n')
+      .map((s) => s.trim())
+      .find(Boolean);
+    if (line) return line;
+  }
+  return id;
+};
+
 export interface ScannedFolder {
   id: string;
   name: string;
@@ -311,7 +336,7 @@ export const DriveDOM = {
       if (DriveDOM.isFolderRow(row)) {
         folders.push({
           id,
-          name: (row.innerText || '').split('\n')[0]?.trim() || id,
+          name: extractRowName(row, id),
         });
         continue;
       }
@@ -326,7 +351,7 @@ export const DriveDOM = {
         const hint = detectFileHintFromRow(row);
         files.push({
           id,
-          name: (row.innerText || '').split('\n')[0]?.trim() || id,
+          name: extractRowName(row, id),
           bytes,
           categoryHint: hint.categoryHint,
           extHint: hint.extHint,
