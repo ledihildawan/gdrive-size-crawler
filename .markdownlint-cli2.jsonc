@@ -1,11 +1,33 @@
 {
+  "$schema": "https://raw.githubusercontent.com/DavidAnson/markdownlint-cli2/main/schema/markdownlint-cli2-config-schema.json",
   "config": {
     "default": true,
     "MD013": false,
     "MD024": {
       "siblings_only": true
+    },
+    "MD033": {
+      "allowed_elements": ["br", "details", "summary", "kbd", "sub", "sup"]
+    },
+    "MD046": {
+      "style": "fenced"
+    },
+    "MD048": {
+      "style": "backtick"
+    },
+    "MD049": {
+      "style": "consistent"
+    },
+    "MD050": {
+      "style": "asterisk"
     }
   },
   "globs": ["**/*.md"],
-  "ignores": ["**/node_modules/**", "**/.output/**", "**/.wxt/**"]
+  "ignores": [
+    "**/node_modules/**",
+    "**/.output/**",
+    "**/.wxt/**",
+    "**/.turbo/**",
+    "**/dist/**"
+  ]
 }
