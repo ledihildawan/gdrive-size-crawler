@@ -46,5 +46,6 @@ Always run `pnpm lint`, `pnpm check`, and `pnpm build` after code changes before
 - **Branching (GitHub Flow):** Create short-lived branches from `main` (`feat/*`, `fix/*`, `chore/*`, `refactor/*`, `docs/*`) and merge via Pull Request.
 - **Commits:** Use Conventional Commits (`feat:`, `fix:`, `chore:`, `docs:`, `refactor:`, `ci:`).
 - **Versioning (Changesets):** For user-facing features or fixes, run `pnpm changeset` and commit the generated `.changeset/*.md` file.
+- **Changelog Format:** Every `## [X.Y.Z] - YYYY-MM-DD` section in root `CHANGELOG.md` **must** start with a concise 1-sentence summary paragraph directly below the version heading (before `### Added` / `### Changed` / `### Fixed`).
 - **Releases:** **Do NOT** create or push `v*.*.*` tags unless explicitly requested; pushing a version tag triggers `.github/workflows/release.yml` and publishes a GitHub Release.
 - **Git Object Format:** This repository uses SHA-256 (`--object-format=sha256`).
