@@ -24,6 +24,7 @@
     formatScopeLabel,
     SizeCodec,
   } from '../../lib/utils';
+  import FilesPanel from './FilesPanel.svelte';
   import FolderTreeView from './FolderTreeView.svelte';
   import HistoryPanel from './HistoryPanel.svelte';
   import HugeIcon from './HugeIcon.svelte';
@@ -41,7 +42,7 @@
   let errorMsg = $state<string>('');
   let busy = $state<boolean>(false);
 
-  let activeTab = $state<'folders' | 'queue' | 'history'>('folders');
+  let activeTab = $state<'folders' | 'files' | 'queue' | 'history'>('folders');
   let viewMode = $state<'tree' | 'list'>('tree');
   let scopeFilter = $state<'all' | DriveScope>('all');
   let searchQuery = $state<string>('');
@@ -652,6 +653,15 @@
     </button>
     <button
       role="tab"
+      aria-selected={activeTab === 'files'}
+      class={{ active: activeTab === 'files' }}
+      onclick={() => (activeTab = 'files')}
+    >
+      <span>Files</span>
+      <span class="tab-count">{uiState?.summary.totalUniqueItems ?? 0}</span>
+    </button>
+    <button
+      role="tab"
       aria-selected={activeTab === 'queue'}
       class={{ active: activeTab === 'queue' }}
       onclick={() => (activeTab = 'queue')}
@@ -780,6 +790,12 @@
         {/if}
       </div>
     {/if}
+  {:else if activeTab === 'files'}
+    <FilesPanel
+      accountKey={selectedAccountKey}
+      {scopeFilter}
+      refreshToken={uiState?.updatedAt ?? 0}
+    />
   {:else if activeTab === 'queue'}
     <div class="list-container">
       {#if (uiState?.queue.length ?? 0) === 0}

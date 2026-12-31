@@ -20,6 +20,7 @@ export interface ScannedFolder {
 
 export interface ScannedFile {
   id: string;
+  name: string;
   bytes: number;
 }
 
@@ -234,7 +235,13 @@ export const DriveDOM = {
       if (!sizeCell) continue;
 
       const bytes = SizeCodec.parse(sizeCell.textContent);
-      if (bytes > 0) files.push({ id, bytes });
+      if (bytes > 0) {
+        files.push({
+          id,
+          name: (row.innerText || '').split('\n')[0]?.trim() || id,
+          bytes,
+        });
+      }
     }
 
     return { folders, files };

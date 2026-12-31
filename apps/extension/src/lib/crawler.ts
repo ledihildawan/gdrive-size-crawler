@@ -20,11 +20,18 @@ import {
   Strategy,
   type CrawlerUiState,
   type DriveScope,
+  type FileRecord,
   type FolderNode,
   type UiFolderRow,
   type UiQueueItem,
 } from './types';
-import { extractFolderId, hashText, SizeCodec } from './utils';
+import {
+  classifyFileCategory,
+  extractFileExtension,
+  extractFolderId,
+  hashText,
+  SizeCodec,
+} from './utils';
 
 export type StateChangeListener = (state: CrawlerUiState) => void;
 
@@ -35,6 +42,7 @@ export class DriveCrawler {
   #visitedIds = new Set<string>();
   #globalItems = new Set<string>();
   #globalBytes = 0;
+  #pendingCatalog = new Map<string, FileRecord>();
 
   #phase: Phase = Phase.IDLE;
   #strategy: Strategy = Strategy.BFS;
@@ -157,7 +165,21 @@ export class DriveCrawler {
     return `${prefix} Next: "${target?.name || id}" in ${delay}s (${this.#queue.size} left)`;
   }
 
+  #flushCatalog(): void {
+    if (this.#pendingCatalog.size === 0) return;
+    const files = Array.from(this.#pendingCatalog.values());
+    this.#pendingCatalog.clear();
+    void browser.runtime
+      .sendMessage({
+        type: 'CATALOG_UPSERT',
+        accountKey: this.#accountKey,
+        files,
+      })
+      .catch(() => {});
+  }
+
   async #save(): Promise<boolean> {
+    this.#flushCatalog();
     if (!this.#dirty) return false;
     const ok = await Storage.saveSnapshot(
       {
@@ -411,14 +433,33 @@ export class DriveCrawler {
       }
 
       for (const file of files) {
-        if (this.#tree.recordFile(folderId, file.id, file.bytes)) {
+        const recorded = this.#tree.recordFile(folderId, file.id, file.bytes);
+        if (recorded) {
           this.#dirty = true;
         }
-        if (!this.#globalItems.has(file.id)) {
+        const isNewGlobal = !this.#globalItems.has(file.id);
+        if (isNewGlobal) {
           this.#globalItems.add(file.id);
           this.#globalBytes += file.bytes;
           this.#dirty = true;
         }
+        if (recorded || isNewGlobal) {
+          const ext = extractFileExtension(file.name);
+          this.#pendingCatalog.set(file.id, {
+            id: file.id,
+            accountKey: this.#accountKey,
+            folderId,
+            name: file.name,
+            ext,
+            category: classifyFileCategory(ext),
+            bytes: file.bytes,
+            scope: node.scope,
+            updatedAt: Date.now(),
+          });
+        }
+      }
+      if (this.#pendingCatalog.size >= 50) {
+        this.#flushCatalog();
       }
     }
 
@@ -713,6 +754,7 @@ export class DriveCrawler {
     this.#visitedIds.clear();
     this.#globalItems.clear();
     this.#globalBytes = 0;
+    this.#pendingCatalog.clear();
     this.#lastFolderId = '';
     this.#lastDigest = '';
     this.#idleTicks = 0;
@@ -728,6 +770,12 @@ export class DriveCrawler {
     this.#lastNotice = 'Cleared saved progress.';
     this.#lastRemainingSec = 0;
     await Storage.clearAll(this.#accountKey);
+    void browser.runtime
+      .sendMessage({
+        type: 'CATALOG_CLEAR',
+        accountKey: this.#accountKey,
+      })
+      .catch(() => {});
     this.#emitState();
     return this;
   }

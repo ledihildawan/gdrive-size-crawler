@@ -215,3 +215,61 @@ export interface CommandResponse {
     content: string;
   };
 }
+
+export const FileCategory = {
+  VIDEO: 'video',
+  IMAGE: 'image',
+  AUDIO: 'audio',
+  ARCHIVE: 'archive',
+  DOCUMENT: 'document',
+  CODE: 'code',
+  OTHER: 'other',
+} as const;
+export type FileCategory = (typeof FileCategory)[keyof typeof FileCategory];
+
+export interface FileRecord {
+  key?: string;
+  id: string;
+  accountKey: string;
+  folderId: string;
+  name: string;
+  ext: string;
+  category: FileCategory;
+  bytes: number;
+  scope: DriveScope;
+  updatedAt: number;
+}
+
+export interface CategoryStat {
+  category: FileCategory;
+  count: number;
+  bytes: number;
+}
+
+export interface ExtensionStat {
+  ext: string;
+  category: FileCategory;
+  count: number;
+  bytes: number;
+}
+
+export interface CatalogQueryResult {
+  totalFiles: number;
+  totalBytes: number;
+  filteredFiles: number;
+  filteredBytes: number;
+  categories: CategoryStat[];
+  topExtensions: ExtensionStat[];
+  files: FileRecord[];
+}
+
+export type CatalogMessage =
+  | {
+      type: 'CATALOG_UPSERT';
+      accountKey: string;
+      files: FileRecord[];
+    }
+  | {
+      type: 'CATALOG_CLEAR';
+      accountKey: string;
+    };

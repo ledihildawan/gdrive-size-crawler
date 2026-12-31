@@ -1,4 +1,4 @@
-import { DriveScope } from './types';
+import { DriveScope, FileCategory } from './types';
 
 export const hashText = (input: string): string => {
   let hash = 0x811c9dc5;
@@ -323,4 +323,70 @@ export const SizeCodec = {
   formatRaw(bytes: number): string {
     return `${NUMBER_FMT.format(Math.round(bytes))} B`;
   },
+};
+
+const EXT_CATEGORY_GROUPS: ReadonlyArray<[FileCategory, ReadonlySet<string>]> = [
+  [
+    FileCategory.VIDEO,
+    new Set([
+      'mp4', 'mkv', 'mov', 'avi', 'webm', 'flv', 'wmv', 'm4v', 'mpg', 'mpeg', '3gp', 'ts',
+    ]),
+  ],
+  [
+    FileCategory.IMAGE,
+    new Set([
+      'jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp', 'svg', 'heic', 'heif', 'avif', 'tif', 'tiff', 'raw', 'cr2', 'nef', 'arw', 'psd', 'ai', 'ico',
+    ]),
+  ],
+  [
+    FileCategory.AUDIO,
+    new Set([
+      'mp3', 'wav', 'flac', 'aac', 'm4a', 'ogg', 'opus', 'wma', 'aiff', 'alac',
+    ]),
+  ],
+  [
+    FileCategory.ARCHIVE,
+    new Set([
+      'zip', 'rar', '7z', 'tar', 'gz', 'tgz', 'bz2', 'xz', 'iso', 'dmg', 'apk', 'exe', 'msi',
+    ]),
+  ],
+  [
+    FileCategory.DOCUMENT,
+    new Set([
+      'pdf', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'odt', 'ods', 'odp', 'txt', 'rtf', 'csv', 'tsv', 'md', 'epub',
+    ]),
+  ],
+  [
+    FileCategory.CODE,
+    new Set([
+      'js', 'mjs', 'cjs', 'ts', 'tsx', 'jsx', 'svelte', 'vue', 'html', 'css', 'scss', 'json', 'yaml', 'yml', 'xml', 'sql', 'py', 'go', 'rs', 'java', 'kt', 'c', 'cpp', 'h', 'sh', 'ps1',
+    ]),
+  ],
+];
+
+export const extractFileExtension = (name: string): string => {
+  const trimmed = name.trim();
+  const dot = trimmed.lastIndexOf('.');
+  if (dot <= 0 || dot >= trimmed.length - 1) return '';
+  const ext = trimmed.slice(dot + 1).toLowerCase();
+  return /^[a-z0-9]{1,10}$/.test(ext) ? ext : '';
+};
+
+export const classifyFileCategory = (ext: string): FileCategory => {
+  const normalized = ext.toLowerCase();
+  if (!normalized) return FileCategory.OTHER;
+  for (const [category, exts] of EXT_CATEGORY_GROUPS) {
+    if (exts.has(normalized)) return category;
+  }
+  return FileCategory.OTHER;
+};
+
+export const formatCategoryLabel = (category: FileCategory): string => {
+  if (category === FileCategory.VIDEO) return 'Video';
+  if (category === FileCategory.IMAGE) return 'Images';
+  if (category === FileCategory.AUDIO) return 'Audio';
+  if (category === FileCategory.ARCHIVE) return 'Archives';
+  if (category === FileCategory.DOCUMENT) return 'Documents';
+  if (category === FileCategory.CODE) return 'Code';
+  return 'Other';
 };

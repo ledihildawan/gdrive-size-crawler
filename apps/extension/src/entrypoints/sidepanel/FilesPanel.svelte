@@ -1,0 +1,323 @@
+<script lang="ts">
+  import { FileCatalog } from '../../lib/file-catalog';
+  import {
+    DriveScope,
+    FileCategory,
+    type CatalogQueryResult,
+  } from '../../lib/types';
+  import {
+    formatCategoryLabel,
+    formatScopeLabel,
+    SizeCodec,
+  } from '../../lib/utils';
+
+  const PAGE_SIZE = 50;
+
+  let {
+    accountKey,
+    scopeFilter,
+    refreshToken,
+  }: {
+    accountKey: string;
+    scopeFilter: DriveScope | 'all';
+    refreshToken: number;
+  } = $props();
+
+  let selectedCategory = $state<FileCategory | 'all'>('all');
+  let selectedExt = $state<string | 'all'>('all');
+  let searchQuery = $state<string>('');
+  let fileLimit = $state<number>(PAGE_SIZE);
+  let loading = $state<boolean>(false);
+  let loadError = $state<string>('');
+  let result = $state<CatalogQueryResult>({
+    totalFiles: 0,
+    totalBytes: 0,
+    filteredFiles: 0,
+    filteredBytes: 0,
+    categories: [],
+    topExtensions: [],
+    files: [],
+  });
+
+  $effect(() => {
+    void accountKey;
+    void scopeFilter;
+    void selectedCategory;
+    void selectedExt;
+    void searchQuery;
+    void fileLimit;
+    void refreshToken;
+
+    let cancelled = false;
+    loading = true;
+    loadError = '';
+
+    void FileCatalog.queryAccount(accountKey, {
+      scope: scopeFilter,
+      category: selectedCategory,
+      ext: selectedExt,
+      query: searchQuery,
+      limit: fileLimit,
+    })
+      .then((res) => {
+        if (!cancelled) {
+          result = res;
+        }
+      })
+      .catch((err: unknown) => {
+        if (!cancelled) {
+          loadError =
+            err instanceof Error ? err.message : 'Failed to load file catalog.';
+        }
+      })
+      .finally(() => {
+        if (!cancelled) loading = false;
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  });
+
+  const selectCategory = (cat: FileCategory | 'all') => {
+    selectedCategory = cat;
+    selectedExt = 'all';
+    fileLimit = PAGE_SIZE;
+  };
+
+  const toggleExt = (ext: string) => {
+    selectedExt = selectedExt === ext ? 'all' : ext;
+    fileLimit = PAGE_SIZE;
+  };
+
+  const fileUrl = (id: string) => `https://drive.google.com/file/d/${id}/view`;
+
+  const pct = (bytes: number, total: number): number => {
+    if (!total || total <= 0) return 0;
+    return Math.min(100, Math.max(1, Math.round((bytes / total) * 100)));
+  };
+</script>
+
+<div class="files-panel">
+  <div class="toolbar">
+    <input
+      type="search"
+      placeholder="Filter files by name or ext..."
+      bind:value={searchQuery}
+    />
+  </div>
+
+  {#if loadError}
+    <div class="empty">{loadError}</div>
+  {:else if result.totalFiles === 0 && !loading}
+    <div class="empty">
+      No cataloged files yet. Run a scan to index files and extensions into
+      IndexedDB.
+    </div>
+  {:else}
+    {#if result.categories.length > 0}
+      <div class="cat-list" role="group" aria-label="File categories">
+        <button
+          class={{ 'cat-pill': true, active: selectedCategory === 'all' }}
+          onclick={() => selectCategory('all')}
+        >
+          <span>All</span>
+          <span class="cat-meta">{result.totalFiles}</span>
+        </button>
+        {#each result.categories as cat (cat.category)}
+          <button
+            class={{
+              'cat-pill': true,
+              active: selectedCategory === cat.category,
+            }}
+            onclick={() => selectCategory(cat.category)}
+          >
+            <span>{formatCategoryLabel(cat.category)}</span>
+            <span class="cat-meta">
+              {SizeCodec.humanize(cat.bytes)} · {pct(cat.bytes, result.totalBytes)}%
+            </span>
+          </button>
+        {/each}
+      </div>
+    {/if}
+
+    {#if result.topExtensions.length > 0}
+      <div class="ext-row" role="group" aria-label="Top extensions">
+        {#each result.topExtensions as item (item.ext)}
+          <button
+            class={{ 'ext-chip': true, active: selectedExt === item.ext }}
+            onclick={() => toggleExt(item.ext)}
+            title={`${item.count} files · ${SizeCodec.humanize(item.bytes)}`}
+          >
+            <span>{item.ext === '(none)' ? 'no ext' : `.${item.ext}`}</span>
+            <span class="ext-count">{item.count}</span>
+          </button>
+        {/each}
+      </div>
+    {/if}
+
+    <div class="list-container">
+      {#if result.files.length === 0}
+        <div class="empty">No matching files found.</div>
+      {:else}
+        {#each result.files as file (file.id)}
+          <div class="file-row">
+            <div class="file-main">
+              <div class="file-name">
+                <a href={fileUrl(file.id)} target="_blank" rel="noreferrer">
+                  {file.name}
+                </a>
+              </div>
+              <div class="file-meta">
+                <span class="badge-ext">
+                  {file.ext ? `.${file.ext}` : 'no ext'}
+                </span>
+                <span>{formatCategoryLabel(file.category)}</span>
+                <span>·</span>
+                <span>{formatScopeLabel(file.scope)}</span>
+              </div>
+            </div>
+            <div class="file-size">{SizeCodec.humanize(file.bytes)}</div>
+          </div>
+        {/each}
+        <div class="list-summary">
+          <span>
+            Showing {result.files.length} of {result.filteredFiles} files ({SizeCodec.humanize(result.filteredBytes)})
+          </span>
+          {#if result.filteredFiles > fileLimit}
+            <button
+              class="btn-link"
+              onclick={() => (fileLimit += PAGE_SIZE)}
+            >
+              Show {Math.min(PAGE_SIZE, result.filteredFiles - fileLimit)} more
+            </button>
+          {/if}
+        </div>
+      {/if}
+    </div>
+  {/if}
+</div>
+
+<style>
+  .files-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-height: 0;
+    flex: 1;
+  }
+
+  .toolbar {
+    display: flex;
+    gap: 6px;
+  }
+
+  .toolbar input {
+    flex: 1;
+    min-width: 0;
+    padding: 7px 10px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    font-size: var(--text-sm);
+  }
+
+  .cat-list,
+  .ext-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+
+  .cat-pill,
+  .ext-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 8px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    font-size: var(--text-xs);
+    cursor: pointer;
+    transition:
+      border-color 0.15s ease,
+      background-color 0.15s ease;
+  }
+
+  .cat-pill.active,
+  .ext-chip.active {
+    border-color: var(--accent);
+    background: color-mix(in srgb, var(--accent) 16%, transparent);
+    color: var(--accent);
+  }
+
+  .cat-meta,
+  .ext-count {
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .file-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 8px 10px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .file-row:last-child {
+    border-bottom: none;
+  }
+
+  .file-main {
+    min-width: 0;
+    flex: 1;
+  }
+
+  .file-name {
+    font-size: var(--text-sm);
+    font-weight: 500;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .file-name a {
+    color: var(--text);
+    text-decoration: none;
+  }
+
+  .file-name a:hover {
+    text-decoration: underline;
+    color: var(--accent);
+  }
+
+  .file-meta {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    margin-top: 2px;
+    font-size: var(--text-xs);
+    color: var(--muted);
+  }
+
+  .badge-ext {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    padding: 1px 5px;
+    border-radius: 4px;
+    background: var(--surface-2);
+    color: var(--text);
+  }
+
+  .file-size {
+    flex-shrink: 0;
+    font-size: var(--text-sm);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    color: var(--text);
+  }
+</style>

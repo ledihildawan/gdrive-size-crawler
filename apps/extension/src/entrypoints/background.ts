@@ -1,5 +1,6 @@
+import { FileCatalog } from '../lib/file-catalog';
 import { Storage } from '../lib/storage';
-import { Phase, type CrawlerUiState } from '../lib/types';
+import { Phase, type CatalogMessage, type CrawlerUiState } from '../lib/types';
 import { formatAccountLabel } from '../lib/utils';
 
 const COMPLETION_NOTIFICATION_ID = 'gdrive-scan-complete';
@@ -73,6 +74,26 @@ export default defineBackground(() => {
             }
           }
         });
+    });
+  }
+
+  if (browser.runtime?.onMessage) {
+    browser.runtime.onMessage.addListener((msg: unknown) => {
+      const m = msg as CatalogMessage | undefined;
+      if (!m || typeof m !== 'object') return false;
+      if (m.type === 'CATALOG_UPSERT' && Array.isArray(m.files)) {
+        void FileCatalog.upsertBatch(m.accountKey, m.files).catch((err: unknown) => {
+          console.warn('FileCatalog upsert failed:', err);
+        });
+        return false;
+      }
+      if (m.type === 'CATALOG_CLEAR' && typeof m.accountKey === 'string') {
+        void FileCatalog.clearAccount(m.accountKey).catch((err: unknown) => {
+          console.warn('FileCatalog clear failed:', err);
+        });
+        return false;
+      }
+      return false;
     });
   }
 
