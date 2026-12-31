@@ -8,8 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Planned
-- **Multi-Account Support (`/u/0`, `/u/1`, etc.):** Isolate storage keys in `src/lib/storage.ts` per Google account profile so scan data across accounts never mixes.
 - **Dashboard & Storage Charts (Treemap / Bar Chart):** Full-page Dashboard with *Top Space Hogs* visualizations to spot the largest storage consumers at a glance.
+
+## [0.5.0] - 2026-12-31
+
+### Added
+- **Multi-Account Support (`src/lib/storage.ts`, `src/lib/utils.ts`, `src/entrypoints/sidepanel/App.svelte`):** Isolated crawl state, UI state, and snapshot history per Google Drive account profile (`/u/0`, `/u/1`, etc.), with automatic migration of legacy single-account data to `u0` and an offline account switcher by @ledihildawan in [17d54de](https://github.com/ledihildawan/gdrive-size-crawler/commit/17d54de)
 
 ## [0.4.0] - 2026-12-31
 
@@ -39,7 +43,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Progress Persistence & Export:** Automatic state persistence via `chrome.storage.local` and one-click **CSV** / **JSON** report downloads.
 - **Engineering & Release Infrastructure:** GitHub Actions CI, Changesets versioning, tag-driven GitHub Releases, and `AGENTS.md` guidelines.
 
-[Unreleased]: https://github.com/ledihildawan/gdrive-size-crawler/compare/v0.4.0...HEAD
+[Unreleased]: https://github.com/ledihildawan/gdrive-size-crawler/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/ledihildawan/gdrive-size-crawler/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/ledihildawan/gdrive-size-crawler/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/ledihildawan/gdrive-size-crawler/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/ledihildawan/gdrive-size-crawler/compare/v0.1.0...v0.2.0
