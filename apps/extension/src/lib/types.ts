@@ -90,6 +90,13 @@ export interface SerializedNode {
   bytesTotal: number;
 }
 
+export interface DriveQuota {
+  usedBytes: number;
+  totalBytes: number;
+  usedText: string;
+  totalText: string;
+}
+
 export interface SerializedSnapshot {
   version: number;
   appVersion: string;
@@ -99,6 +106,7 @@ export interface SerializedSnapshot {
   visited: string[];
   globalItems: string[] | [string, number][];
   globalBytes: number;
+  quota?: DriveQuota | null;
   savedAt: number;
   compacted?: boolean;
 }
@@ -157,6 +165,7 @@ export interface CrawlerUiState {
     totalSize: string;
     totalSizeRaw: string;
   };
+  quota?: DriveQuota | null;
   folders: UiFolderRow[];
   queue: UiQueueItem[];
   updatedAt: number;

@@ -130,6 +130,71 @@
     return filtered;
   });
 
+  const quotaInfo = $derived.by(() => {
+    const q = uiState?.quota;
+    if (!q || scopeFilter === DriveScope.SHARED_WITH_ME) return null;
+    const pct =
+      q.totalBytes > 0
+        ? Math.min(100, Math.round((q.usedBytes / q.totalBytes) * 100))
+        : 0;
+    const scannedBytes = (uiState?.folders ?? [])
+      .filter((f) => f.scope === DriveScope.MY_DRIVE)
+      .reduce((sum, f) => sum + f.rawBytes, 0);
+    const scannedOfUsedPct =
+      q.usedBytes > 0
+        ? Math.min(100, (scannedBytes / q.usedBytes) * 100)
+        : 0;
+    return {
+      ...q,
+      pct,
+      scannedText: SizeCodec.humanize(scannedBytes),
+      scannedOfUsedLabel:
+        scannedBytes > 0 && scannedOfUsedPct < 0.1
+          ? '<0.1%'
+          : `${scannedOfUsedPct.toFixed(1)}%`,
+    };
+  });
+
+  const primaryAction = $derived.by(() => {
+    if (uiState?.running) {
+      return {
+        kind: 'pause' as const,
+        label: 'Pause',
+        icon: 'pause' as const,
+        btnClass: 'btn btn-warning flex-1',
+      };
+    }
+    if ((uiState?.queue.length ?? 0) > 0) {
+      return {
+        kind: 'start' as const,
+        label: 'Resume Scan',
+        icon: 'play' as const,
+        btnClass: 'btn btn-primary flex-1',
+      };
+    }
+    const activeId = uiState?.activeFolder?.id;
+    const isActiveDone =
+      Boolean(activeId) &&
+      (uiState?.folders ?? []).some(
+        (f) => f.id === activeId && f.status === NodeStatus.DONE,
+      );
+    if (isActiveDone && activeId) {
+      return {
+        kind: 'rescan' as const,
+        label: 'Rescan Folder',
+        icon: 'refresh' as const,
+        btnClass: 'btn btn-primary flex-1',
+        folderId: activeId,
+      };
+    }
+    return {
+      kind: 'start' as const,
+      label: 'Start Scan',
+      icon: 'play' as const,
+      btnClass: 'btn btn-primary flex-1',
+    };
+  });
+
   const visibleListFolders = $derived(filteredFolders.slice(0, listLimit));
   const visibleQueueItems = $derived((uiState?.queue ?? []).slice(0, queueLimit));
 
@@ -420,25 +485,22 @@
   {/if}
 
   <section class="controls">
-    {#if uiState?.running}
-      <button
-        class="btn btn-warning flex-1"
-        disabled={busy || !isDriveConnected}
-        onclick={() => sendCommand({ type: 'STOP' })}
-      >
-        <HugeIcon name="pause" size={15} />
-        <span>Pause</span>
-      </button>
-    {:else}
-      <button
-        class="btn btn-primary flex-1"
-        disabled={busy || !isDriveConnected}
-        onclick={() => sendCommand({ type: 'START' })}
-      >
-        <HugeIcon name="play" size={15} />
-        <span>Start Scan</span>
-      </button>
-    {/if}
+    <button
+      class={primaryAction.btnClass}
+      disabled={busy || !isDriveConnected}
+      onclick={() => {
+        if (primaryAction.kind === 'pause') {
+          void sendCommand({ type: 'STOP' });
+        } else if (primaryAction.kind === 'rescan') {
+          void sendCommand({ type: 'RESCAN', urlOrId: primaryAction.folderId });
+        } else {
+          void sendCommand({ type: 'START' });
+        }
+      }}
+    >
+      <HugeIcon name={primaryAction.icon} size={15} />
+      <span>{primaryAction.label}</span>
+    </button>
 
     {#if uiState?.phase === Phase.COOLDOWN}
       <button
@@ -640,6 +702,31 @@
       </span>
     </div>
   </section>
+
+  {#if quotaInfo}
+    <div
+      class="quota-strip"
+      title={`Account storage: ${quotaInfo.usedText} used of ${quotaInfo.totalText} · My Drive scanned: ${quotaInfo.scannedText}`}
+    >
+      <div class="quota-row">
+        <span class="quota-lbl">Drive Storage</span>
+        <span class="quota-val">
+          {quotaInfo.usedText} / {quotaInfo.totalText}{#if quotaInfo.totalBytes > 0}{' '}({quotaInfo.pct}%){/if}
+        </span>
+      </div>
+      {#if quotaInfo.totalBytes > 0}
+        <div class="quota-track" role="progressbar" aria-valuenow={quotaInfo.pct} aria-valuemin={0} aria-valuemax={100}>
+          <div class="quota-fill" style={`width:${quotaInfo.pct}%`}></div>
+        </div>
+      {/if}
+      <div class="quota-sub">
+        <span>My Drive scanned: {quotaInfo.scannedText}</span>
+        {#if quotaInfo.usedBytes > 0}
+          <span>{quotaInfo.scannedOfUsedLabel} of {quotaInfo.usedText} used</span>
+        {/if}
+      </div>
+    </div>
+  {/if}
 
   <div class="tabs-bar" role="tablist" aria-label="Crawler views">
     <button
@@ -1109,16 +1196,22 @@
   }
 
   .btn-primary {
-    background: var(--primary);
-    color: #fff;
+    --l: var(--primary-l);
+    --c: 0.2;
+    --h: 258;
+    background: var(--evenlch);
+    color: var(--evenlch-text);
   }
   .btn-primary:hover:not(:disabled) {
-    background: var(--primary-hover);
+    --l: var(--primary-l-hover);
   }
 
   .btn-warning {
-    background: var(--warning);
-    color: #fff;
+    --l: 0.62;
+    --c: 0.19;
+    --h: 65;
+    background: var(--evenlch);
+    color: var(--evenlch-text);
   }
 
   .btn-secondary {
@@ -1331,6 +1424,56 @@
   .tabs-bar button.active .tab-count {
     background: var(--primary-soft);
     color: var(--primary);
+  }
+
+  .quota-strip {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    padding: 7px 10px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--surface);
+  }
+  .quota-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: var(--text-xs);
+  }
+  .quota-lbl {
+    color: var(--text-muted);
+    font-weight: 500;
+  }
+  .quota-val {
+    color: var(--text);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+  .quota-track {
+    height: 4px;
+    border-radius: 999px;
+    background: var(--border);
+    overflow: hidden;
+  }
+  .quota-fill {
+    --l: var(--primary-l);
+    --c: 0.2;
+    --h: 258;
+    height: 100%;
+    border-radius: 999px;
+    background: var(--evenlch);
+    transition: width 0.2s ease;
+  }
+  .quota-sub {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: var(--text-xs);
+    color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
   }
 
   .toolbar {
@@ -1550,8 +1693,11 @@
   }
 
   .btn-danger {
-    background: var(--danger);
-    color: #fff;
+    --l: 0.52;
+    --c: 0.21;
+    --h: 25;
+    background: var(--evenlch);
+    color: var(--evenlch-text);
   }
   .btn-danger:hover:not(:disabled) {
     filter: brightness(0.92);

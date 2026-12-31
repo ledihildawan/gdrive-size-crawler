@@ -12,6 +12,7 @@ import { Storage } from './storage';
 import {
   APP_VERSION,
   DEFAULTS,
+  FileCategory,
   NodeSource,
   NodeStatus,
   Phase,
@@ -19,6 +20,7 @@ import {
   SCHEMA_VERSION,
   Strategy,
   type CrawlerUiState,
+  type DriveQuota,
   type DriveScope,
   type FileRecord,
   type FolderNode,
@@ -42,6 +44,7 @@ export class DriveCrawler {
   #visitedIds = new Set<string>();
   #globalItems = new Set<string>();
   #globalBytes = 0;
+  #quota: DriveQuota | null = null;
   #pendingCatalog = new Map<string, FileRecord>();
 
   #phase: Phase = Phase.IDLE;
@@ -191,6 +194,7 @@ export class DriveCrawler {
         visited: Array.from(this.#visitedIds),
         globalItems: Array.from(this.#globalItems),
         globalBytes: this.#globalBytes,
+        quota: this.#quota,
         savedAt: Date.now(),
       },
       this.#accountKey,
@@ -215,6 +219,7 @@ export class DriveCrawler {
       }
       this.#globalItems = restoredItems;
       this.#globalBytes = Number(data.globalBytes) || 0;
+      this.#quota = data.quota ?? null;
       if (data.strategy === Strategy.DFS || data.strategy === Strategy.BFS) {
         this.#strategy = data.strategy;
       }
@@ -341,6 +346,7 @@ export class DriveCrawler {
         totalSize: SizeCodec.humanize(this.#globalBytes),
         totalSizeRaw: SizeCodec.formatRaw(this.#globalBytes),
       },
+      quota: this.#quota,
       folders,
       queue,
       updatedAt: Date.now(),
@@ -356,6 +362,16 @@ export class DriveCrawler {
   }
 
   tick(force = false): void {
+    const quota = DriveDOM.readQuota();
+    if (
+      quota &&
+      (quota.usedBytes !== this.#quota?.usedBytes ||
+        quota.totalBytes !== this.#quota?.totalBytes)
+    ) {
+      this.#quota = quota;
+      this.#dirty = true;
+    }
+
     const { id: folderId, url: cleanUrl } = DriveDOM.parseLocation();
     const {
       current: titleName,
@@ -444,14 +460,19 @@ export class DriveCrawler {
           this.#dirty = true;
         }
         if (recorded || isNewGlobal) {
-          const ext = extractFileExtension(file.name);
+          const ext = extractFileExtension(file.name) || file.extHint || '';
+          const extCategory = classifyFileCategory(ext);
+          const category =
+            extCategory !== FileCategory.OTHER
+              ? extCategory
+              : file.categoryHint ?? FileCategory.OTHER;
           this.#pendingCatalog.set(file.id, {
             id: file.id,
             accountKey: this.#accountKey,
             folderId,
             name: file.name,
             ext,
-            category: classifyFileCategory(ext),
+            category,
             bytes: file.bytes,
             scope: node.scope,
             updatedAt: Date.now(),
@@ -544,7 +565,7 @@ export class DriveCrawler {
     }
 
     const digest = hashText(
-      `${folderId}|${this.#phase}|${this.#strategy}|${node.status}|${node.items.size}|${node.bytesTotal}|${this.#globalItems.size}|${this.#globalBytes}|${this.#visitedIds.size}|${this.#queue.size}|${this.#nextFolderId}|${remainingSec}|${notice}|${this.#timer !== null}`,
+      `${folderId}|${this.#phase}|${this.#strategy}|${node.status}|${node.items.size}|${node.bytesTotal}|${this.#globalItems.size}|${this.#globalBytes}|${this.#quota?.usedBytes ?? 0}|${this.#quota?.totalBytes ?? 0}|${this.#visitedIds.size}|${this.#queue.size}|${this.#nextFolderId}|${remainingSec}|${notice}|${this.#timer !== null}`,
     );
     if (!force && this.#phase !== Phase.HALTED && digest === this.#lastDigest) {
       return;
@@ -754,6 +775,7 @@ export class DriveCrawler {
     this.#visitedIds.clear();
     this.#globalItems.clear();
     this.#globalBytes = 0;
+    this.#quota = null;
     this.#pendingCatalog.clear();
     this.#lastFolderId = '';
     this.#lastDigest = '';

@@ -1,5 +1,6 @@
-import { DriveScope } from './types';
+import { DriveScope, FileCategory, type DriveQuota } from './types';
 import {
+  classifyFileTitle,
   extractAccountKey,
   inferScopeFromRootName,
   SizeCodec,
@@ -22,7 +23,53 @@ export interface ScannedFile {
   id: string;
   name: string;
   bytes: number;
+  categoryHint?: FileCategory;
+  extHint?: string;
 }
+
+const detectFileHintFromRow = (
+  row: HTMLElement,
+): { categoryHint?: FileCategory; extHint?: string } => {
+  const titleEl = row.querySelector('svg title');
+  const byTitle = classifyFileTitle(titleEl?.textContent);
+  if (byTitle) {
+    return {
+      categoryHint: byTitle.category,
+      extHint: byTitle.extHint,
+    };
+  }
+
+  const svgs = row.querySelectorAll('svg');
+  for (const svg of svgs) {
+    const bgRect = svg.querySelector('rect[width="18"][height="18"]');
+    const fill = bgRect?.getAttribute('fill')?.toUpperCase();
+    if (!fill) continue;
+
+    if (fill === '#5F6368') {
+      return { categoryHint: FileCategory.ARCHIVE };
+    }
+    if (fill === '#3186FF' || fill === '#4285F4') {
+      return { categoryHint: FileCategory.DOCUMENT };
+    }
+    if (fill === '#0F9D58' || fill === '#188038' || fill === '#0EBC5F') {
+      return { categoryHint: FileCategory.DOCUMENT };
+    }
+    if (fill === '#F4B400' || fill === '#FBBC04' || fill === '#FECD06') {
+      return { categoryHint: FileCategory.DOCUMENT };
+    }
+    if (fill === '#FC413D' || fill === '#EA4335') {
+      const pathD = svg.querySelector('path')?.getAttribute('d') ?? '';
+      if (pathD.startsWith('M5.81045')) {
+        return { categoryHint: FileCategory.DOCUMENT, extHint: 'pdf' };
+      }
+      if (pathD.startsWith('M7.71462')) {
+        return { categoryHint: FileCategory.IMAGE };
+      }
+    }
+  }
+
+  return {};
+};
 
 let cachedScroller: Element | null = null;
 
@@ -102,6 +149,29 @@ export const DriveDOM = {
 
   clearScrollCache(): void {
     cachedScroller = null;
+  },
+
+  readQuota(): DriveQuota | null {
+    const el = document.querySelector('[data-target="quota"]');
+    const text = el?.textContent?.trim();
+    if (!text) return null;
+
+    const matches = text.match(/[\d.,\u0660-\u0669\u06f0-\u06f9\u0966-\u096f\uff10-\uff19]+\s*[a-zA-Z\u0400-\u04FF\u0600-\u06FF\u3040-\u9FFF\uAC00-\uD7AF]+/g);
+    if (!matches || matches.length === 0) return null;
+
+    const parsed = matches
+      .map((m) => SizeCodec.parse(m))
+      .filter((b) => b > 0);
+    const usedBytes = parsed[0] ?? 0;
+    const totalBytes = parsed[1] ?? 0;
+    if (usedBytes <= 0 && totalBytes <= 0) return null;
+
+    return {
+      usedBytes,
+      totalBytes,
+      usedText: SizeCodec.humanize(usedBytes),
+      totalText: totalBytes > 0 ? SizeCodec.humanize(totalBytes) : 'Unlimited',
+    };
   },
 
   openBreadcrumbMenu(): boolean {
@@ -236,10 +306,13 @@ export const DriveDOM = {
 
       const bytes = SizeCodec.parse(sizeCell.textContent);
       if (bytes > 0) {
+        const hint = detectFileHintFromRow(row);
         files.push({
           id,
           name: (row.innerText || '').split('\n')[0]?.trim() || id,
           bytes,
+          categoryHint: hint.categoryHint,
+          extHint: hint.extHint,
         });
       }
     }

@@ -381,6 +381,57 @@ export const classifyFileCategory = (ext: string): FileCategory => {
   return FileCategory.OTHER;
 };
 
+const TITLE_CATEGORY_RULES: ReadonlyArray<{
+  category: FileCategory;
+  extHint?: string;
+  re: RegExp;
+}> = [
+  {
+    category: FileCategory.DOCUMENT,
+    extHint: 'pdf',
+    re: /\bpdf\b/i,
+  },
+  {
+    category: FileCategory.ARCHIVE,
+    re: /(archive|arsip|terkompresi|compressed|zip|rar|7z|compress[ée]|komprimiert|comprimid|архив|圧縮|アーカイブ|压缩|壓縮|압축)/i,
+  },
+  {
+    category: FileCategory.IMAGE,
+    re: /(image|gambar|photo|foto|picture|bild|imagen|im[aá]gen|immagine|imagem|изображ|画像|图片|圖片|이미지|صورة)/i,
+  },
+  {
+    category: FileCategory.VIDEO,
+    re: /(video|vid[eé]o|movie|film|ви[дд]ео|動画|ビデオ|视频|影片|비디오|동영상|فيديو)/i,
+  },
+  {
+    category: FileCategory.AUDIO,
+    re: /(audio|musik|music|sound|suara|son|ton|аудио|音声|オーディオ|音频|音訊|오디오|صوت)/i,
+  },
+  {
+    category: FileCategory.DOCUMENT,
+    re: /(google\s*(docs?|dokumen|sheets?|spreadsheet|slides?|presentasi|forms?|formulir|drawings?|gambar)|document|dokumen|spreadsheet|presentation|text|teks|word|excel|powerpoint|документ|таблиц|презентац|ドキュメント|スプレッドシート|スライド|文档|表格|演示文稿|문서|스프레드시트|프레젠테이션)/i,
+  },
+  {
+    category: FileCategory.CODE,
+    re: /(script|code|kode|json|xml|html|javascript|typescript|python|markdown)/i,
+  },
+];
+
+export const classifyFileTitle = (
+  title: string | null | undefined,
+): { category: FileCategory; extHint?: string } | null => {
+  const trimmed = title?.trim();
+  if (!trimmed) return null;
+  for (const rule of TITLE_CATEGORY_RULES) {
+    if (rule.re.test(trimmed)) {
+      return rule.extHint
+        ? { category: rule.category, extHint: rule.extHint }
+        : { category: rule.category };
+    }
+  }
+  return null;
+};
+
 export const formatCategoryLabel = (category: FileCategory): string => {
   if (category === FileCategory.VIDEO) return 'Video';
   if (category === FileCategory.IMAGE) return 'Images';

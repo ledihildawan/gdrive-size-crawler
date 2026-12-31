@@ -131,10 +131,11 @@
               active: selectedCategory === cat.category,
             }}
             onclick={() => selectCategory(cat.category)}
+            title={`${cat.count} files · ${SizeCodec.humanize(cat.bytes)} (${pct(cat.bytes, result.totalBytes)}% of scanned)`}
           >
             <span>{formatCategoryLabel(cat.category)}</span>
             <span class="cat-meta">
-              {SizeCodec.humanize(cat.bytes)} · {pct(cat.bytes, result.totalBytes)}%
+              {cat.count} · {SizeCodec.humanize(cat.bytes)}
             </span>
           </button>
         {/each}
@@ -249,14 +250,14 @@
 
   .cat-pill.active,
   .ext-chip.active {
-    border-color: var(--accent);
-    background: color-mix(in srgb, var(--accent) 16%, transparent);
-    color: var(--accent);
+    border-color: var(--primary);
+    background: var(--primary-soft);
+    color: var(--primary);
   }
 
   .cat-meta,
   .ext-count {
-    color: var(--muted);
+    color: var(--text-muted);
     font-variant-numeric: tabular-nums;
   }
 
@@ -293,7 +294,7 @@
 
   .file-name a:hover {
     text-decoration: underline;
-    color: var(--accent);
+    color: var(--primary);
   }
 
   .file-meta {
@@ -302,14 +303,14 @@
     gap: 5px;
     margin-top: 2px;
     font-size: var(--text-xs);
-    color: var(--muted);
+    color: var(--text-muted);
   }
 
   .badge-ext {
     font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
     padding: 1px 5px;
     border-radius: 4px;
-    background: var(--surface-2);
+    background: var(--surface-alt);
     color: var(--text);
   }
 
