@@ -1,0 +1,333 @@
+<script lang="ts">
+  import { NodeStatus, type UiFolderRow } from '../../lib/types';
+
+  type SortKey = 'subtree' | 'direct' | 'name' | 'status';
+
+  interface TreeRow {
+    folder: UiFolderRow;
+    depth: number;
+    hasChildren: boolean;
+    expanded: boolean;
+  }
+
+  let {
+    folders,
+    searchQuery,
+    sortBy,
+    isDriveConnected,
+    onRescan,
+  }: {
+    folders: UiFolderRow[];
+    searchQuery: string;
+    sortBy: SortKey;
+    isDriveConnected: boolean;
+    onRescan: (id: string) => void;
+  } = $props();
+
+  let expandedIds = $state<Set<string>>(new Set());
+
+  const compareRows = (a: UiFolderRow, b: UiFolderRow): number => {
+    if (sortBy === 'subtree') return b.subtreeBytes - a.subtreeBytes;
+    if (sortBy === 'direct') return b.rawBytes - a.rawBytes;
+    if (sortBy === 'status') return a.displayStatus.localeCompare(b.displayStatus);
+    return a.name.localeCompare(b.name);
+  };
+
+  const treeData = $derived.by(() => {
+    const byId = new Map<string, UiFolderRow>();
+    for (const f of folders) byId.set(f.id, f);
+
+    const childrenMap = new Map<string, UiFolderRow[]>();
+    const roots: UiFolderRow[] = [];
+
+    for (const f of folders) {
+      if (f.parentId && f.parentId !== f.id && byId.has(f.parentId)) {
+        const list = childrenMap.get(f.parentId);
+        if (list) list.push(f);
+        else childrenMap.set(f.parentId, [f]);
+      } else {
+        roots.push(f);
+      }
+    }
+
+    roots.sort(compareRows);
+    for (const list of childrenMap.values()) list.sort(compareRows);
+
+    const q = searchQuery.trim().toLowerCase();
+    let visibleIds: Set<string> | null = null;
+    if (q) {
+      visibleIds = new Set<string>();
+      for (const f of folders) {
+        const matches =
+          f.name.toLowerCase().includes(q) ||
+          f.path.toLowerCase().includes(q) ||
+          f.id.toLowerCase().includes(q);
+        if (!matches) continue;
+
+        let cursor: UiFolderRow | undefined = f;
+        const guard = new Set<string>();
+        while (cursor && !guard.has(cursor.id)) {
+          guard.add(cursor.id);
+          visibleIds.add(cursor.id);
+          cursor = cursor.parentId ? byId.get(cursor.parentId) : undefined;
+        }
+      }
+    }
+
+    const rows: TreeRow[] = [];
+    const visited = new Set<string>();
+
+    const walk = (node: UiFolderRow, depth: number) => {
+      if (visited.has(node.id)) return;
+      if (visibleIds && !visibleIds.has(node.id)) return;
+      visited.add(node.id);
+
+      const rawChildren = childrenMap.get(node.id) ?? [];
+      const kids = visibleIds
+        ? rawChildren.filter((c) => visibleIds.has(c.id))
+        : rawChildren;
+      const hasChildren = kids.length > 0;
+      const expanded = hasChildren && (Boolean(q) || expandedIds.has(node.id));
+
+      rows.push({ folder: node, depth, hasChildren, expanded });
+
+      if (expanded) {
+        for (const kid of kids) walk(kid, depth + 1);
+      }
+    };
+
+    for (const root of roots) walk(root, 0);
+
+    return { rows, parentIds: Array.from(childrenMap.keys()) };
+  });
+
+  const toggleExpand = (id: string) => {
+    const next = new Set(expandedIds);
+    if (next.has(id)) next.delete(id);
+    else next.add(id);
+    expandedIds = next;
+  };
+
+  const expandAll = () => {
+    expandedIds = new Set(treeData.parentIds);
+  };
+
+  const collapseAll = () => {
+    expandedIds = new Set();
+  };
+</script>
+
+{#if treeData.parentIds.length > 0 && !searchQuery.trim()}
+  <div class="tree-controls">
+    <button class="btn-link" onclick={expandAll}>Expand all</button>
+    <span class="sep">·</span>
+    <button class="btn-link" onclick={collapseAll}>Collapse all</button>
+  </div>
+{/if}
+
+<div class="list-container">
+  {#if treeData.rows.length === 0}
+    <div class="empty">No folders scanned yet. Click Start Scan on a Drive folder.</div>
+  {:else}
+    {#each treeData.rows as row (row.folder.id)}
+      <div class="tree-item" style={`padding-left: ${10 + row.depth * 14}px`}>
+        {#if row.hasChildren}
+          <button
+            class="chevron"
+            onclick={() => toggleExpand(row.folder.id)}
+            aria-label={row.expanded ? 'Collapse folder' : 'Expand folder'}
+          >
+            {row.expanded ? '▾' : '▸'}
+          </button>
+        {:else}
+          <span class="chevron-spacer">•</span>
+        {/if}
+
+        <div class="folder-main">
+          <div class="folder-name" title={row.folder.path}>
+            <a href={row.folder.url} target="_blank" rel="noreferrer">
+              {row.folder.name}
+            </a>
+          </div>
+          <div class="folder-meta-line">
+            {row.folder.itemsCount} items · direct {row.folder.directSize}
+          </div>
+        </div>
+
+        <div class="folder-meta">
+          <div class="folder-size" title={`Subtree: ${row.folder.subtreeSize}`}>
+            {row.folder.subtreeSize}
+          </div>
+          <div class="folder-actions">
+            <span
+              class={[
+                'status-pill',
+                {
+                  done: row.folder.status === NodeStatus.DONE,
+                  scanning: row.folder.status === NodeStatus.SCANNING,
+                },
+              ]}
+            >
+              {row.folder.displayStatus}
+            </span>
+            <button
+              class="btn-mini"
+              disabled={!isDriveConnected}
+              onclick={() => onRescan(row.folder.id)}
+              title="Rescan this folder"
+            >
+              ↻
+            </button>
+          </div>
+        </div>
+      </div>
+    {/each}
+  {/if}
+</div>
+
+<style>
+  .tree-controls {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    color: var(--text-muted);
+  }
+
+  .btn-link {
+    background: none;
+    border: none;
+    padding: 0;
+    color: var(--primary);
+    cursor: pointer;
+    font-size: 11px;
+  }
+  .btn-link:hover {
+    text-decoration: underline;
+  }
+
+  .sep {
+    color: var(--border);
+  }
+
+  .list-container {
+    flex: 1;
+    min-height: 160px;
+    max-height: 360px;
+    overflow-y: auto;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--surface);
+  }
+
+  .empty {
+    padding: 20px 12px;
+    text-align: center;
+    color: var(--text-muted);
+    font-size: 12px;
+  }
+
+  .tree-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 10px;
+    border-bottom: 1px solid var(--border);
+  }
+  .tree-item:last-child {
+    border-bottom: none;
+  }
+
+  .chevron,
+  .chevron-spacer {
+    width: 16px;
+    flex-shrink: 0;
+    text-align: center;
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+
+  .chevron {
+    background: none;
+    border: none;
+    padding: 0;
+    cursor: pointer;
+    color: var(--text);
+  }
+
+  .folder-main {
+    min-width: 0;
+    flex: 1;
+  }
+
+  .folder-name {
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .folder-name a {
+    color: inherit;
+    text-decoration: none;
+  }
+  .folder-name a:hover {
+    text-decoration: underline;
+    color: var(--primary);
+  }
+
+  .folder-meta-line {
+    font-size: 10px;
+    color: var(--text-muted);
+  }
+
+  .folder-meta {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 3px;
+    flex-shrink: 0;
+  }
+
+  .folder-size {
+    font-weight: 700;
+    font-size: 12px;
+  }
+
+  .folder-actions {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .status-pill {
+    font-size: 10px;
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: var(--surface-alt);
+    color: var(--text-muted);
+  }
+  .status-pill.done {
+    background: rgba(30, 142, 62, 0.14);
+    color: var(--success);
+  }
+  .status-pill.scanning {
+    background: rgba(26, 115, 232, 0.14);
+    color: var(--primary);
+  }
+
+  .btn-mini {
+    border: 1px solid var(--border);
+    background: var(--bg);
+    border-radius: 4px;
+    padding: 1px 5px;
+    font-size: 11px;
+    cursor: pointer;
+  }
+  .btn-mini:hover:not(:disabled) {
+    background: var(--surface-alt);
+  }
+  .btn-mini:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+</style>

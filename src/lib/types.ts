@@ -92,6 +92,7 @@ export interface SerializedSnapshot {
 export interface UiFolderRow {
   id: string;
   name: string;
+  parentId: string | null;
   path: string;
   url: string;
   status: NodeStatus;
@@ -180,6 +181,8 @@ export type CrawlerCommand =
   | { type: 'SET_CRAWL'; enabled: boolean }
   | { type: 'SET_DELAY'; minSec: number; maxSec: number }
   | { type: 'SET_IDLE_LIMIT'; seconds: number }
+  | { type: 'QUEUE_REMOVE'; id: string }
+  | { type: 'QUEUE_PRIORITIZE'; id: string }
   | { type: 'EXPORT_CSV'; includeAncestors?: boolean }
   | { type: 'EXPORT_JSON'; includeAncestors?: boolean };
 

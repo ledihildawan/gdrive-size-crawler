@@ -16,6 +16,7 @@
     type ScanSnapshot,
   } from '../../lib/types';
   import { downloadFile } from '../../lib/utils';
+  import FolderTreeView from './FolderTreeView.svelte';
   import HistoryPanel from './HistoryPanel.svelte';
 
   type SortKey = 'subtree' | 'direct' | 'name' | 'status';
@@ -28,6 +29,7 @@
   let busy = $state<boolean>(false);
 
   let activeTab = $state<'folders' | 'queue' | 'history'>('folders');
+  let viewMode = $state<'tree' | 'list'>('tree');
   let searchQuery = $state<string>('');
   let sortBy = $state<SortKey>('subtree');
   let rescanInput = $state<string>('');
@@ -505,50 +507,76 @@
         <option value="name">Path A-Z</option>
         <option value="status">Status</option>
       </select>
+      <div class="segmented" role="group" aria-label="Folder view mode">
+        <button
+          class={{ active: viewMode === 'tree' }}
+          onclick={() => (viewMode = 'tree')}
+          title="Hierarchical tree view"
+        >
+          Tree
+        </button>
+        <button
+          class={{ active: viewMode === 'list' }}
+          onclick={() => (viewMode = 'list')}
+          title="Flat list view"
+        >
+          List
+        </button>
+      </div>
     </div>
 
-    <div class="list-container">
-      {#if filteredFolders.length === 0}
-        <div class="empty">No folders scanned yet. Click Start Scan on a Drive folder.</div>
-      {:else}
-        {#each filteredFolders as folder (folder.id)}
-          <div class="folder-item">
-            <div class="folder-main">
-              <div class="folder-name" title={folder.path}>
-                <a href={folder.url} target="_blank" rel="noreferrer">{folder.name}</a>
+    {#if viewMode === 'tree'}
+      <FolderTreeView
+        folders={uiState?.folders ?? []}
+        {searchQuery}
+        {sortBy}
+        {isDriveConnected}
+        onRescan={(id) => sendCommand({ type: 'RESCAN', urlOrId: id })}
+      />
+    {:else}
+      <div class="list-container">
+        {#if filteredFolders.length === 0}
+          <div class="empty">No folders scanned yet. Click Start Scan on a Drive folder.</div>
+        {:else}
+          {#each filteredFolders as folder (folder.id)}
+            <div class="folder-item">
+              <div class="folder-main">
+                <div class="folder-name" title={folder.path}>
+                  <a href={folder.url} target="_blank" rel="noreferrer">{folder.name}</a>
+                </div>
+                <div class="folder-path" title={folder.path}>{folder.path}</div>
               </div>
-              <div class="folder-path" title={folder.path}>{folder.path}</div>
+              <div class="folder-meta">
+                <div class="folder-size" title={`Direct: ${folder.directSize} | Files: ${folder.itemsCount}`}>
+                  {folder.subtreeSize}
+                </div>
+                <div class="folder-actions">
+                  <span
+                    class={[
+                      'status-pill',
+                      {
+                        done: folder.status === NodeStatus.DONE,
+                        scanning: folder.status === NodeStatus.SCANNING,
+                      },
+                    ]}
+                  >
+                    {folder.displayStatus}
+                  </span>
+                  <button
+                    class="btn-mini"
+                    disabled={!isDriveConnected}
+                    onclick={() => sendCommand({ type: 'RESCAN', urlOrId: folder.id })}
+                    title="Rescan this folder"
+                  >
+                    ↻
+                  </button>
+                </div>
+              </div>
             </div>
-            <div class="folder-meta">
-              <div class="folder-size" title={`Direct: ${folder.directSize} | Files: ${folder.itemsCount}`}>
-                {folder.subtreeSize}
-              </div>
-              <div class="folder-actions">
-                <span
-                  class={[
-                    'status-pill',
-                    {
-                      done: folder.status === NodeStatus.DONE,
-                      scanning: folder.status === NodeStatus.SCANNING,
-                    },
-                  ]}
-                >
-                  {folder.displayStatus}
-                </span>
-                <button
-                  class="btn-mini"
-                  disabled={!isDriveConnected}
-                  onclick={() => sendCommand({ type: 'RESCAN', urlOrId: folder.id })}
-                  title="Rescan this folder"
-                >
-                  ↻
-                </button>
-              </div>
-            </div>
-          </div>
-        {/each}
-      {/if}
-    </div>
+          {/each}
+        {/if}
+      </div>
+    {/if}
   {:else if activeTab === 'queue'}
     <div class="list-container">
       {#if (uiState?.queue.length ?? 0) === 0}
@@ -562,6 +590,24 @@
                 <a href={item.url} target="_blank" rel="noreferrer">{item.name}</a>
               </div>
               <div class="folder-path" title={item.path}>{item.path}</div>
+            </div>
+            <div class="queue-actions">
+              <button
+                class="btn-mini"
+                disabled={busy || !isDriveConnected || item.rank === 1}
+                onclick={() => sendCommand({ type: 'QUEUE_PRIORITIZE', id: item.id })}
+                title="Move to top of queue"
+              >
+                ↑
+              </button>
+              <button
+                class="btn-mini"
+                disabled={busy || !isDriveConnected}
+                onclick={() => sendCommand({ type: 'QUEUE_REMOVE', id: item.id })}
+                title="Remove from queue"
+              >
+                ×
+              </button>
             </div>
           </div>
         {/each}
@@ -1000,6 +1046,13 @@
     color: var(--text-muted);
     margin-right: 4px;
     font-size: 11px;
+  }
+
+  .queue-actions {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    flex-shrink: 0;
   }
 
   .footer-wrap {

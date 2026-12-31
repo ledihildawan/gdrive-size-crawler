@@ -46,6 +46,14 @@ export default defineContentScript({
         case 'SET_IDLE_LIMIT':
           crawler.setIdleLimit(cmd.seconds);
           return { ok: true, state: crawler.getUiState() };
+        case 'QUEUE_REMOVE':
+          return crawler.removeFromQueue(cmd.id)
+            ? { ok: true, state: crawler.getUiState() }
+            : { ok: false, error: 'Folder is no longer in queue.' };
+        case 'QUEUE_PRIORITIZE':
+          return crawler.prioritizeInQueue(cmd.id)
+            ? { ok: true, state: crawler.getUiState() }
+            : { ok: false, error: 'Folder is no longer in queue.' };
         case 'EXPORT_CSV': {
           const csv = crawler.exportCSVString({
             includeAncestors: cmd.includeAncestors,
