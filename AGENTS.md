@@ -43,7 +43,7 @@ Always run `pnpm lint`, `pnpm check`, and `pnpm build` after code changes before
 
 ## Git, Branching & Release Workflow
 
-- **Branching (GitHub Flow):** Create short-lived branches from `main` (`feat/*`, `fix/*`, `chore/*`, `refactor/*`, `docs/*`) and merge via Pull Request.
+- **Branching (GitHub Flow):** Always create short-lived branches from `main` (`feat/*`, `fix/*`, `chore/*`, `refactor/*`, `docs/*`), push the branch to `origin`, and open a Pull Request (`gh pr create`) into `main`. **Do NOT** merge directly into local `main` unless explicitly requested; wait for CI checks on the PR to pass before merging.
 - **Commits:** Use Conventional Commits (`feat:`, `fix:`, `chore:`, `docs:`, `refactor:`, `ci:`).
 - **Versioning (Changesets):** For user-facing features or fixes, run `pnpm changeset` and commit the generated `.changeset/*.md` file.
 - **Changelog Format:** Every `## [X.Y.Z] - YYYY-MM-DD` section in root `CHANGELOG.md` **must** start with a concise 1-sentence summary paragraph directly below the version heading (before `### Added` / `### Changed` / `### Fixed`).
