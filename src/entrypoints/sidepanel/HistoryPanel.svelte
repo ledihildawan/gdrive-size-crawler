@@ -17,9 +17,11 @@
   import { downloadFile, SizeCodec } from '../../lib/utils';
 
   let {
+    accountKey,
     history,
     currentUiState,
   }: {
+    accountKey: string;
     history: ScanSnapshot[];
     currentUiState: CrawlerUiState | null;
   } = $props();
@@ -71,18 +73,18 @@
   const handleSaveSnapshot = async () => {
     if (!currentUiState || currentUiState.folders.length === 0) return;
     const snap = createScanSnapshotFromUiState(currentUiState, snapshotLabel);
-    await Storage.saveHistorySnapshot(snap);
+    await Storage.saveHistorySnapshot(snap, accountKey);
     snapshotLabel = '';
   };
 
   const handleDeleteSnapshot = async (id: string) => {
     if (selectedBaselineId === id) selectedBaselineId = null;
-    await Storage.deleteHistorySnapshot(id);
+    await Storage.deleteHistorySnapshot(id, accountKey);
   };
 
   const handleClearHistory = async () => {
     selectedBaselineId = null;
-    await Storage.clearHistory();
+    await Storage.clearHistory(accountKey);
   };
 
   const exportSnapshot = (snap: ScanSnapshot, format: 'csv' | 'json') => {
@@ -122,14 +124,14 @@
         downloadFile(
           csv,
           'text/csv;charset=utf-8;',
-          `drive-snapshot-${dateTag}.csv`,
+          `drive-snapshot-${accountKey}-${dateTag}.csv`,
         );
       }
     } else {
       downloadFile(
         formatExportJSON(payload),
         'application/json;charset=utf-8;',
-        `drive-snapshot-${dateTag}.json`,
+        `drive-snapshot-${accountKey}-${dateTag}.json`,
       );
     }
   };

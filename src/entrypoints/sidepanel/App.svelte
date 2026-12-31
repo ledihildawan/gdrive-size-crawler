@@ -7,6 +7,7 @@
   } from '../../lib/export';
   import { Storage } from '../../lib/storage';
   import {
+    DEFAULT_ACCOUNT_KEY,
     NodeStatus,
     Phase,
     Strategy,
@@ -15,12 +16,18 @@
     type CrawlerUiState,
     type ScanSnapshot,
   } from '../../lib/types';
-  import { downloadFile } from '../../lib/utils';
+  import {
+    downloadFile,
+    extractAccountKey,
+    formatAccountLabel,
+  } from '../../lib/utils';
   import FolderTreeView from './FolderTreeView.svelte';
   import HistoryPanel from './HistoryPanel.svelte';
 
   type SortKey = 'subtree' | 'direct' | 'name' | 'status';
 
+  let selectedAccountKey = $state<string>(DEFAULT_ACCOUNT_KEY);
+  let knownAccounts = $state<string[]>([DEFAULT_ACCOUNT_KEY]);
   let uiState = $state<CrawlerUiState | null>(null);
   let history = $state<ScanSnapshot[]>([]);
   let driveTabId = $state<number | null>(null);
@@ -82,6 +89,11 @@
       if (tab?.id && tab.url?.startsWith('https://drive.google.com/')) {
         driveTabId = tab.id;
         driveTabUrl = tab.url;
+        const tabAcc = extractAccountKey(tab.url);
+        selectedAccountKey = tabAcc;
+        if (!knownAccounts.includes(tabAcc)) {
+          knownAccounts = [...knownAccounts, tabAcc].sort();
+        }
         const res = (await browser.tabs.sendMessage(tab.id, {
           type: 'GET_STATE',
         } satisfies CrawlerCommand)) as CommandResponse | undefined;
@@ -150,7 +162,7 @@
     busy = true;
     errorMsg = '';
     try {
-      const snapshot = await Storage.loadSnapshot();
+      const snapshot = await Storage.loadSnapshot(selectedAccountKey);
       const payload = snapshot
         ? buildExportPayloadFromSnapshot(snapshot, { includeAncestors })
         : uiState
@@ -209,23 +221,10 @@
     void Storage.getNotificationsEnabled().then((enabled) => {
       notificationsEnabled = enabled;
     });
-    void Storage.getHistory().then((savedHistory) => {
-      history = savedHistory;
-    });
-    void Storage.loadUiState().then((saved) => {
-      if (saved) {
-        uiState = saved;
-        syncDelayInputs(saved);
-      }
+    void Storage.getKnownAccounts().then((accounts) => {
+      knownAccounts = accounts;
     });
     void refreshActiveDriveTab();
-
-    const unwatch = Storage.watchUiState((next) => {
-      if (next) uiState = next;
-    });
-    const unwatchHistory = Storage.watchHistory((next) => {
-      history = next;
-    });
 
     const onActivated = () => {
       void refreshActiveDriveTab();
@@ -240,10 +239,31 @@
     browser.tabs.onUpdated.addListener(onUpdated);
 
     return () => {
-      unwatch();
-      unwatchHistory();
       browser.tabs.onActivated.removeListener(onActivated);
       browser.tabs.onUpdated.removeListener(onUpdated);
+    };
+  });
+
+  $effect(() => {
+    const acc = selectedAccountKey;
+    void Storage.getHistory(acc).then((savedHistory) => {
+      history = savedHistory;
+    });
+    void Storage.loadUiState(acc).then((saved) => {
+      uiState = saved;
+      syncDelayInputs(saved);
+    });
+
+    const unwatch = Storage.watchUiState(acc, (next) => {
+      uiState = next;
+    });
+    const unwatchHistory = Storage.watchHistory(acc, (next) => {
+      history = next;
+    });
+
+    return () => {
+      unwatch();
+      unwatchHistory();
     };
   });
 
@@ -259,13 +279,31 @@
   <header class="header">
     <div class="title-row">
       <h1>Drive Folder Size</h1>
-      <span class={`badge ${phaseBadgeClass(uiState?.phase)}`}>
-        {#if uiState?.phase === Phase.COOLDOWN && uiState.remainingSec > 0}
-          COOLDOWN {uiState.remainingSec}s
+      <div class="header-badges">
+        {#if !isDriveConnected && knownAccounts.length > 1}
+          <select
+            class="account-select"
+            bind:value={selectedAccountKey}
+            aria-label="Select Google Drive account"
+            title="Switch offline account profile"
+          >
+            {#each knownAccounts as acc (acc)}
+              <option value={acc}>{formatAccountLabel(acc)}</option>
+            {/each}
+          </select>
         {:else}
-          {uiState?.phase ?? Phase.IDLE}
+          <span class="account-pill" title="Active Google Drive account profile">
+            {formatAccountLabel(selectedAccountKey)}
+          </span>
         {/if}
-      </span>
+        <span class={`badge ${phaseBadgeClass(uiState?.phase)}`}>
+          {#if uiState?.phase === Phase.COOLDOWN && uiState.remainingSec > 0}
+            COOLDOWN {uiState.remainingSec}s
+          {:else}
+            {uiState?.phase ?? Phase.IDLE}
+          {/if}
+        </span>
+      </div>
     </div>
 
     {#if !isDriveConnected}
@@ -614,7 +652,11 @@
       {/if}
     </div>
   {:else}
-    <HistoryPanel {history} currentUiState={uiState} />
+    <HistoryPanel
+      accountKey={selectedAccountKey}
+      {history}
+      currentUiState={uiState}
+    />
   {/if}
 
   <footer class="footer-wrap">
@@ -667,6 +709,23 @@
     margin: 0;
     font-size: 15px;
     font-weight: 700;
+  }
+
+  .header-badges {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .account-pill,
+  .account-select {
+    font-size: 11px;
+    font-weight: 600;
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text-muted);
   }
 
   .badge {

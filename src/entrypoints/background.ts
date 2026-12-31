@@ -1,5 +1,6 @@
 import { Storage } from '../lib/storage';
 import { Phase, type CrawlerUiState } from '../lib/types';
+import { formatAccountLabel } from '../lib/utils';
 
 const COMPLETION_NOTIFICATION_ID = 'gdrive-scan-complete';
 
@@ -39,10 +40,11 @@ const notifyScanComplete = async (state: CrawlerUiState) => {
   if (!enabled) return;
 
   const { completedFolders, totalUniqueItems, totalSize } = state.summary;
+  const accountLabel = formatAccountLabel(state.accountKey);
   await browser.notifications.create(COMPLETION_NOTIFICATION_ID, {
     type: 'basic',
     iconUrl: browser.runtime.getURL('/icon/128.png'),
-    title: 'Google Drive Scan Complete',
+    title: `Google Drive Scan Complete (${accountLabel})`,
     message: `${completedFolders} folders · ${totalUniqueItems} unique items · ${totalSize}`,
   });
 };
@@ -74,16 +76,20 @@ export default defineBackground(() => {
     });
   }
 
-  let prevRunning = false;
+  const prevRunningByAccount = new Map<string, boolean>();
 
-  void Storage.loadUiState().then((initial) => {
-    prevRunning = Boolean(initial?.running);
-    void updateBadge(initial);
+  void Storage.getKnownAccounts().then(async (accounts) => {
+    for (const acc of accounts) {
+      const initial = await Storage.loadUiState(acc);
+      prevRunningByAccount.set(acc, Boolean(initial?.running));
+      if (acc === 'u0') void updateBadge(initial);
+    }
   });
 
-  Storage.watchUiState((state) => {
+  Storage.watchAnyUiState((state, accountKey) => {
     void updateBadge(state);
 
+    const prevRunning = prevRunningByAccount.get(accountKey) ?? false;
     const justCompleted =
       prevRunning &&
       state !== null &&
@@ -91,7 +97,7 @@ export default defineBackground(() => {
       !state.running &&
       state.notice !== 'Paused by user.';
 
-    prevRunning = Boolean(state?.running);
+    prevRunningByAccount.set(accountKey, Boolean(state?.running));
 
     if (justCompleted) {
       void notifyScanComplete(state);

@@ -222,7 +222,8 @@ export const createScanSnapshotFromUiState = (
   const rootFolderName = uiState.activeFolder?.name ?? 'Google Drive';
 
   return {
-    id: `${now}-${hashText(`${rootFolderId}|${uiState.summary.totalBytes}|${uiState.folders.length}`)}`,
+    id: `${now}-${hashText(`${uiState.accountKey}|${rootFolderId}|${uiState.summary.totalBytes}|${uiState.folders.length}`)}`,
+    accountKey: uiState.accountKey,
     createdAt: now,
     label: customLabel?.trim() || rootFolderName,
     rootFolderId,

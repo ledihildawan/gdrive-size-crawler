@@ -4,6 +4,8 @@ export const STORAGE_KEY = 'gdrive-crawler-state';
 export const UI_STATE_KEY = 'gdrive-crawler-ui-state';
 export const NOTIFICATIONS_KEY = 'gdrive-crawler-notifications';
 export const HISTORY_KEY = 'gdrive-crawler-history';
+export const KNOWN_ACCOUNTS_KEY = 'gdrive-crawler-accounts';
+export const DEFAULT_ACCOUNT_KEY = 'u0';
 export const MAX_SNAPSHOTS = 20;
 export const SCHEMA_VERSION = 1;
 export const SAVE_INTERVAL_MS = 15_000;
@@ -115,6 +117,7 @@ export interface UiQueueItem {
 }
 
 export interface CrawlerUiState {
+  accountKey: string;
   running: boolean;
   phase: Phase;
   strategy: Strategy;
@@ -157,6 +160,7 @@ export interface SnapshotFolderSummary {
 
 export interface ScanSnapshot {
   id: string;
+  accountKey: string;
   createdAt: number;
   label: string;
   rootFolderId: string;
