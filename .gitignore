@@ -24,3 +24,7 @@ web-ext.config.ts
 *.njsproj
 *.sln
 *.sw?
+
+# Ensure extension icons are tracked even if global gitignore ignores "Icon"
+!public/icon/
+!public/icon/**
