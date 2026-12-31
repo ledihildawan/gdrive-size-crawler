@@ -11,6 +11,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Dashboard & Storage Charts (Treemap / Bar Chart):** Full-page Dashboard with *Top Space Hogs* visualizations to spot the largest storage consumers at a glance.
 
+## [0.9.3] - 2027-01-01
+
+Stabilizes the Side Panel viewport and scrollbar gutters, harmonizes scrollbars with Evenlab OKLCH theme tokens, and streamlines release workflow automation.
+
+### Changed
+
+- **Viewport-Anchored Layout & Stable Scrollbar Gutters (`App.svelte`, `FolderTreeView.svelte`, `FilesPanel.svelte`, `HistoryPanel.svelte`, `app.css`):** Anchored `.panel` to `100dvh` (`overflow: hidden` with `< 540px` height fallback) so `Export CSV` / `Export JSON` never clip at the bottom, applied `scrollbar-gutter: stable` across all scrollable lists, hid redundant per-row scope tags unless mixed scopes exist, and pluralized item/file labels by @ledihildawan in [a414c34](https://github.com/ledihildawan/gdrive-size-crawler/commit/a414c34)
+- **Evenlab OKLCH Scrollbar Styling (`src/entrypoints/sidepanel/app.css`):** Added Light/Dark `--scrollbar-track`, `--scrollbar-thumb`, `--scrollbar-thumb-hover`, and `--scrollbar-thumb-active` OKLCH tokens with an `8px` floating-pill `::-webkit-scrollbar` and `@supports not selector(::-webkit-scrollbar)` fallback by @ledihildawan in [a02dbc4](https://github.com/ledihildawan/gdrive-size-crawler/commit/a02dbc4)
+- **Release Notes & CI Workflow Refinements (`.github/workflows/release.yml`, `.github/workflows/ci.yml`):** Enabled `build-and-check` on `main` PRs for branch protection, eliminated duplicate auto-generated release sections, added a clean `Contributors` section, and gated `New Contributors` to genuinely first-time PR authors by @ledihildawan in [0016165](https://github.com/ledihildawan/gdrive-size-crawler/commit/0016165), [5f5e120](https://github.com/ledihildawan/gdrive-size-crawler/commit/5f5e120), [58fbd64](https://github.com/ledihildawan/gdrive-size-crawler/commit/58fbd64), [47ef3f6](https://github.com/ledihildawan/gdrive-size-crawler/commit/47ef3f6), and [7d0c589](https://github.com/ledihildawan/gdrive-size-crawler/commit/7d0c589)
+
 ## [0.9.2] - 2027-01-01
 
 Fixes file and folder name extraction using semantic Drive DOM selectors, resets folder subtrees on parent rescan, and adds CLI Markdown linting with Lefthook pre-commit hooks.
