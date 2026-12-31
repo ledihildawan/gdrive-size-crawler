@@ -24,7 +24,15 @@
     onRescan: (id: string) => void;
   } = $props();
 
+  const PAGE_SIZE = 50;
   let expandedIds = $state<Set<string>>(new Set());
+  let renderLimit = $state<number>(PAGE_SIZE);
+
+  $effect(() => {
+    void searchQuery;
+    void sortBy;
+    renderLimit = PAGE_SIZE;
+  });
 
   const compareRows = (a: UiFolderRow, b: UiFolderRow): number => {
     if (sortBy === 'subtree') return b.subtreeBytes - a.subtreeBytes;
@@ -101,6 +109,9 @@
     return { rows, parentIds: Array.from(childrenMap.keys()) };
   });
 
+  const visibleRows = $derived(treeData.rows.slice(0, renderLimit));
+  const hasMore = $derived(treeData.rows.length > renderLimit);
+
   const toggleExpand = (id: string) => {
     const next = new Set(expandedIds);
     if (next.has(id)) next.delete(id);
@@ -129,7 +140,7 @@
   {#if treeData.rows.length === 0}
     <div class="empty">No folders scanned yet. Click Start Scan on a Drive folder.</div>
   {:else}
-    {#each treeData.rows as row (row.folder.id)}
+    {#each visibleRows as row (row.folder.id)}
       <div class="tree-item" style={`padding-left: ${10 + row.depth * 14}px`}>
         {#if row.hasChildren}
           <button
@@ -182,6 +193,28 @@
         </div>
       </div>
     {/each}
+    {#if treeData.rows.length > 0}
+      <div class="list-summary">
+        <span>Showing {visibleRows.length} of {treeData.rows.length} folders</span>
+        {#if hasMore}
+          <div class="summary-actions">
+            <button
+              class="btn-link"
+              onclick={() => (renderLimit += PAGE_SIZE)}
+            >
+              Show {Math.min(PAGE_SIZE, treeData.rows.length - renderLimit)} more
+            </button>
+            <span class="sep">·</span>
+            <button
+              class="btn-link"
+              onclick={() => (renderLimit = treeData.rows.length)}
+            >
+              Show all
+            </button>
+          </div>
+        {/if}
+      </div>
+    {/if}
   {/if}
 </div>
 
@@ -212,12 +245,30 @@
 
   .list-container {
     flex: 1;
-    min-height: 160px;
-    max-height: 340px;
+    min-height: 200px;
+    max-height: 440px;
     overflow-y: auto;
     border: 1px solid var(--border);
     border-radius: var(--radius);
     background: var(--surface);
+  }
+
+  .list-summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 10px;
+    font-size: 11px;
+    color: var(--text-muted);
+    background: var(--surface-alt);
+    border-top: 1px solid var(--border);
+  }
+
+  .summary-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
   }
 
   .empty {

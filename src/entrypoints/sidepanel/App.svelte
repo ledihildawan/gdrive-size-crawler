@@ -26,6 +26,8 @@
 
   type SortKey = 'subtree' | 'direct' | 'name' | 'status';
 
+  const LIST_PAGE_SIZE = 50;
+
   let selectedAccountKey = $state<string>(DEFAULT_ACCOUNT_KEY);
   let knownAccounts = $state<string[]>([DEFAULT_ACCOUNT_KEY]);
   let uiState = $state<CrawlerUiState | null>(null);
@@ -39,9 +41,17 @@
   let viewMode = $state<'tree' | 'list'>('tree');
   let searchQuery = $state<string>('');
   let sortBy = $state<SortKey>('subtree');
+  let listLimit = $state<number>(LIST_PAGE_SIZE);
+  let queueLimit = $state<number>(LIST_PAGE_SIZE);
   let rescanInput = $state<string>('');
   let showSettings = $state<boolean>(false);
   let includeAncestors = $state<boolean>(false);
+
+  $effect(() => {
+    void searchQuery;
+    void sortBy;
+    listLimit = LIST_PAGE_SIZE;
+  });
 
   let minDelayInput = $state<number>(1);
   let maxDelayInput = $state<number>(3);
@@ -71,6 +81,17 @@
 
     return filtered;
   });
+
+  const visibleListFolders = $derived(filteredFolders.slice(0, listLimit));
+  const visibleQueueItems = $derived((uiState?.queue ?? []).slice(0, queueLimit));
+
+  const parentPathOf = (fullPath: string, name: string): string => {
+    const suffix = ` > ${name}`;
+    if (fullPath.endsWith(suffix)) {
+      return fullPath.slice(0, fullPath.length - suffix.length) || '/';
+    }
+    return fullPath;
+  };
 
   const syncDelayInputs = (state: CrawlerUiState | null) => {
     if (!state) return;
@@ -323,12 +344,11 @@
 
   {#if uiState?.activeFolder}
     <section class="card active-card">
-      <div class="card-label">Current Folder</div>
       <div class="active-name" title={uiState.activeFolder.path}>
         {uiState.activeFolder.name}
       </div>
       <div class="active-path" title={uiState.activeFolder.path}>
-        {uiState.activeFolder.path}
+        {parentPathOf(uiState.activeFolder.path, uiState.activeFolder.name)}
       </div>
       {#if uiState.notice}
         <div class="notice">{uiState.notice}</div>
@@ -377,7 +397,7 @@
     <button
       class="btn btn-icon"
       onclick={() => (showSettings = !showSettings)}
-      title="Crawler settings"
+      title="Crawler settings & rescan by URL"
       aria-label="Toggle settings"
     >
       ⚙
@@ -386,6 +406,22 @@
 
   {#if showSettings}
     <section class="card settings-card">
+      <form class="rescan-form" onsubmit={handleRescanSubmit}>
+        <input
+          type="text"
+          placeholder="Paste folder URL or ID to rescan..."
+          bind:value={rescanInput}
+          disabled={!isDriveConnected}
+        />
+        <button
+          type="submit"
+          class="btn btn-sm btn-secondary"
+          disabled={busy || !isDriveConnected || !rescanInput.trim()}
+        >
+          Rescan
+        </button>
+      </form>
+
       <div class="setting-row">
         <span>Strategy</span>
         <div class="segmented">
@@ -475,40 +511,20 @@
     </section>
   {/if}
 
-  <form class="rescan-form" onsubmit={handleRescanSubmit}>
-    <input
-      type="text"
-      placeholder="Paste folder URL or ID to rescan..."
-      bind:value={rescanInput}
-      disabled={!isDriveConnected}
-    />
-    <button
-      type="submit"
-      class="btn btn-sm btn-secondary"
-      disabled={busy || !isDriveConnected || !rescanInput.trim()}
-    >
-      Rescan
-    </button>
-  </form>
-
-  <section class="stats-grid">
-    <div class="stat-box">
+  <section class="stats-strip" aria-label="Scan summary">
+    <div class="stat-cell">
       <span class="stat-lbl">Unique Size</span>
       <span class="stat-val">{uiState?.summary.totalSize ?? '0 B'}</span>
     </div>
-    <div class="stat-box">
+    <div class="stat-cell">
       <span class="stat-lbl">Unique Files</span>
       <span class="stat-val">{uiState?.summary.totalUniqueItems ?? 0}</span>
     </div>
-    <div class="stat-box">
-      <span class="stat-lbl">Folders Done</span>
+    <div class="stat-cell">
+      <span class="stat-lbl">Scanned</span>
       <span class="stat-val">
         {uiState?.summary.completedFolders ?? 0}<span class="stat-muted">/{uiState?.summary.totalFolders ?? 0}</span>
       </span>
-    </div>
-    <div class="stat-box">
-      <span class="stat-lbl">In Queue</span>
-      <span class="stat-val">{uiState?.summary.queueSize ?? 0}</span>
     </div>
   </section>
 
@@ -580,13 +596,15 @@
         {#if filteredFolders.length === 0}
           <div class="empty">No folders scanned yet. Click Start Scan on a Drive folder.</div>
         {:else}
-          {#each filteredFolders as folder (folder.id)}
+          {#each visibleListFolders as folder (folder.id)}
             <div class="folder-item">
               <div class="folder-main">
                 <div class="folder-name" title={folder.path}>
                   <a href={folder.url} target="_blank" rel="noreferrer">{folder.name}</a>
                 </div>
-                <div class="folder-path" title={folder.path}>{folder.path}</div>
+                <div class="folder-path" title={folder.path}>
+                  {parentPathOf(folder.path, folder.name)}
+                </div>
               </div>
               <div class="folder-meta">
                 <div class="folder-size" title={`Direct: ${folder.directSize} | Files: ${folder.itemsCount}`}>
@@ -616,6 +634,26 @@
               </div>
             </div>
           {/each}
+          <div class="list-summary">
+            <span>Showing {visibleListFolders.length} of {filteredFolders.length} folders</span>
+            {#if filteredFolders.length > listLimit}
+              <div class="summary-actions">
+                <button
+                  class="btn-link"
+                  onclick={() => (listLimit += LIST_PAGE_SIZE)}
+                >
+                  Show {Math.min(LIST_PAGE_SIZE, filteredFolders.length - listLimit)} more
+                </button>
+                <span class="sep">·</span>
+                <button
+                  class="btn-link"
+                  onclick={() => (listLimit = filteredFolders.length)}
+                >
+                  Show all
+                </button>
+              </div>
+            {/if}
+          </div>
         {/if}
       </div>
     {/if}
@@ -624,14 +662,16 @@
       {#if (uiState?.queue.length ?? 0) === 0}
         <div class="empty">Queue is empty.</div>
       {:else}
-        {#each uiState?.queue ?? [] as item (item.id)}
+        {#each visibleQueueItems as item (item.id)}
           <div class="folder-item">
             <div class="folder-main">
               <div class="folder-name">
                 <span class="rank">#{item.rank}</span>
                 <a href={item.url} target="_blank" rel="noreferrer">{item.name}</a>
               </div>
-              <div class="folder-path" title={item.path}>{item.path}</div>
+              <div class="folder-path" title={item.path}>
+                {parentPathOf(item.path, item.name)}
+              </div>
             </div>
             <div class="queue-actions">
               <button
@@ -653,6 +693,19 @@
             </div>
           </div>
         {/each}
+        <div class="list-summary">
+          <span>Showing {visibleQueueItems.length} of {uiState?.queue.length ?? 0} queued</span>
+          {#if (uiState?.queue.length ?? 0) > queueLimit}
+            <div class="summary-actions">
+              <button
+                class="btn-link"
+                onclick={() => (queueLimit += LIST_PAGE_SIZE)}
+              >
+                Show {Math.min(LIST_PAGE_SIZE, (uiState?.queue.length ?? 0) - queueLimit)} more
+              </button>
+            </div>
+          {/if}
+        </div>
       {/if}
     </div>
   {:else}
@@ -727,6 +780,7 @@
 
   .account-pill,
   .account-select {
+    font-family: var(--font-mono);
     font-size: 11px;
     font-weight: 600;
     padding: 2px 8px;
@@ -737,6 +791,7 @@
   }
 
   .badge {
+    font-family: var(--font-mono);
     display: inline-flex;
     align-items: center;
     gap: 5px;
@@ -745,7 +800,6 @@
     font-size: 10px;
     font-weight: 700;
     letter-spacing: 0.04em;
-    font-variant-numeric: tabular-nums;
   }
 
   .status-dot {
@@ -995,36 +1049,42 @@
     gap: 6px;
   }
   .rescan-form input {
+    font-family: var(--font-mono);
     flex: 1;
     min-width: 0;
     height: 30px;
     padding: 0 10px;
     border: 1px solid var(--border);
     border-radius: var(--radius-sm);
-    background: var(--surface);
-    font-size: 12px;
+    background: var(--bg);
+    font-size: 11px;
   }
   .rescan-form input::placeholder {
+    font-family: var(--font-sans);
     color: var(--text-muted);
   }
   .rescan-form .btn-sm {
     height: 30px;
   }
 
-  .stats-grid {
+  .stats-strip {
     display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    gap: 6px;
-  }
-
-  .stat-box {
+    grid-template-columns: repeat(3, 1fr);
     background: var(--surface);
     border: 1px solid var(--border);
     border-radius: var(--radius-sm);
-    padding: 8px 10px;
+    overflow: hidden;
+  }
+
+  .stat-cell {
+    padding: 7px 10px;
     display: flex;
     flex-direction: column;
-    gap: 2px;
+    gap: 1px;
+    border-right: 1px solid var(--border);
+  }
+  .stat-cell:last-child {
+    border-right: none;
   }
   .stat-lbl {
     font-size: 10px;
@@ -1123,12 +1183,46 @@
 
   .list-container {
     flex: 1;
-    min-height: 160px;
-    max-height: 340px;
+    min-height: 200px;
+    max-height: 440px;
     overflow-y: auto;
     border: 1px solid var(--border);
     border-radius: var(--radius);
     background: var(--surface);
+  }
+
+  .list-summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 10px;
+    font-size: 11px;
+    color: var(--text-muted);
+    background: var(--surface-alt);
+    border-top: 1px solid var(--border);
+  }
+
+  .summary-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .btn-link {
+    background: none;
+    border: none;
+    padding: 0;
+    color: var(--primary);
+    font-size: 11px;
+    cursor: pointer;
+  }
+  .btn-link:hover {
+    text-decoration: underline;
+  }
+
+  .sep {
+    color: var(--border-strong);
   }
 
   .empty {
@@ -1231,10 +1325,10 @@
   }
 
   .rank {
+    font-family: var(--font-mono);
     color: var(--text-muted);
     margin-right: 4px;
     font-size: 11px;
-    font-variant-numeric: tabular-nums;
   }
 
   .queue-actions {

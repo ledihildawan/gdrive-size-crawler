@@ -26,9 +26,17 @@
     currentUiState: CrawlerUiState | null;
   } = $props();
 
+  const DIFF_PAGE_SIZE = 30;
   let selectedBaselineId = $state<string | null>(null);
   let snapshotLabel = $state<string>('');
   let showUnchanged = $state<boolean>(false);
+  let diffLimit = $state<number>(DIFF_PAGE_SIZE);
+
+  $effect(() => {
+    void selectedBaselineId;
+    void showUnchanged;
+    diffLimit = DIFF_PAGE_SIZE;
+  });
 
   const selectedBaseline = $derived(
     history.find((s) => s.id === selectedBaselineId) ?? null,
@@ -54,6 +62,9 @@
       ? all
       : all.filter((row) => row.changeType !== 'unchanged');
   });
+
+  const visibleDiffRows = $derived(diffRows.slice(0, diffLimit));
+  const hasMoreDiffs = $derived(diffRows.length > diffLimit);
 
   const totalGrowthBytes = $derived.by(() => {
     if (!selectedBaseline || !currentUiState) return 0;
@@ -199,7 +210,7 @@
         {#if diffRows.length === 0}
           <div class="empty">No folder size differences detected.</div>
         {:else}
-          {#each diffRows as row (row.id)}
+          {#each visibleDiffRows as row (row.id)}
             <div class="diff-row">
               <div class="diff-info">
                 <div class="diff-name" title={row.path}>{row.name}</div>
@@ -223,6 +234,19 @@
               </div>
             </div>
           {/each}
+          {#if diffRows.length > 0}
+            <div class="diff-summary">
+              <span>Showing {visibleDiffRows.length} of {diffRows.length} folders</span>
+              {#if hasMoreDiffs}
+                <button
+                  class="btn-link"
+                  onclick={() => (diffLimit += DIFF_PAGE_SIZE)}
+                >
+                  Show more
+                </button>
+              {/if}
+            </div>
+          {/if}
         {/if}
       </div>
     </div>
@@ -441,6 +465,27 @@
   .diff-sub {
     font-size: 10px;
     color: var(--text-muted);
+  }
+
+  .diff-summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 6px 0 2px;
+    font-size: 11px;
+    color: var(--text-muted);
+  }
+
+  .btn-link {
+    background: none;
+    border: none;
+    padding: 0;
+    color: var(--primary);
+    font-size: 11px;
+    cursor: pointer;
+  }
+  .btn-link:hover {
+    text-decoration: underline;
   }
 
   .delta,
