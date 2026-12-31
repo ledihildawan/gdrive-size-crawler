@@ -79,6 +79,22 @@ jobs:
           fi
 
           PREV_TAG=$(git describe --tags --abbrev=0 "${TAG}^" 2>/dev/null || true)
+          CONTRIBS=""
+          if [ -n "$PREV_TAG" ]; then
+            CONTRIB_LOGINS=$(gh api "repos/${{ github.repository }}/compare/${PREV_TAG}...${TAG}" \
+              --jq '[.commits[].author.login // empty] | unique | .[]' 2>/dev/null || true)
+          else
+            CONTRIB_LOGINS=$(gh api "repos/${{ github.repository }}/commits?sha=${TAG}&per_page=100" \
+              --jq '[.[].author.login // empty] | unique | .[]' 2>/dev/null || true)
+          fi
+          while IFS= read -r login; do
+            [ -z "$login" ] && continue
+            case "$login" in
+              *"[bot]") continue ;;
+            esac
+            CONTRIBS="${CONTRIBS}- @${login}"$'\n'
+          done <<< "$CONTRIB_LOGINS"
+
           NEW_CONTRIBS=""
           if [ -n "$PREV_TAG" ]; then
             RAW_NOTES=$(gh api "repos/${{ github.repository }}/releases/generate-notes" \
@@ -115,6 +131,11 @@ jobs:
             echo "### Installation"
             echo "1. Download \`gdrive-size-crawler-${VERSION}-chrome.zip\` from **Assets** below and extract it."
             echo "2. Open \`chrome://extensions\`, enable **Developer mode**, click **Load unpacked**, and select the extracted folder."
+            if [ -n "$CONTRIBS" ]; then
+              echo ""
+              echo "### Contributors"
+              printf '%s' "$CONTRIBS"
+            fi
             if [ -n "$NEW_CONTRIBS" ]; then
               echo ""
               echo "### New Contributors"
