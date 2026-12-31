@@ -10,6 +10,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Planned
 - **Dashboard & Storage Charts (Treemap / Bar Chart):** Full-page Dashboard with *Top Space Hogs* visualizations to spot the largest storage consumers at a glance.
 
+## [0.6.0] - 2026-12-31
+
+### Added
+- **Drive Scope Separation (`src/lib/drive-dom.ts`, `src/lib/folder-tree.ts`, `src/entrypoints/sidepanel/App.svelte`):** Separated `My Drive`, `Shared with me`, and `Shared Drives` across URL location parsing, multilingual breadcrumb detection, folder tree persistence, Side Panel scope filter & summary, and scoped CSV/JSON exports by [@ledihildawan](https://github.com/ledihildawan) in [a0c3de5](https://github.com/ledihildawan/gdrive-size-crawler/commit/a0c3de5)
+
+### Changed
+- **Hugeicons Dropdown & Checkmark (`src/entrypoints/sidepanel/app.css`):** Styled `select::picker-icon` (`arrow-down-01`) and `select option::checkmark` (`tick-02`) with Hugeicons SVG masks inheriting `currentColor` by [@ledihildawan](https://github.com/ledihildawan) in [3f74040](https://github.com/ledihildawan/gdrive-size-crawler/commit/3f74040)
+
 ## [0.5.2] - 2026-12-31
 
 ### Changed
@@ -62,7 +70,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Progress Persistence & Export:** Automatic state persistence via `chrome.storage.local` and one-click **CSV** / **JSON** report downloads.
 - **Engineering & Release Infrastructure:** GitHub Actions CI, Changesets versioning, tag-driven GitHub Releases, and `AGENTS.md` guidelines.
 
-[Unreleased]: https://github.com/ledihildawan/gdrive-size-crawler/compare/v0.5.2...HEAD
+[Unreleased]: https://github.com/ledihildawan/gdrive-size-crawler/compare/v0.6.0...HEAD
+[0.6.0]: https://github.com/ledihildawan/gdrive-size-crawler/compare/v0.5.2...v0.6.0
 [0.5.2]: https://github.com/ledihildawan/gdrive-size-crawler/compare/v0.5.1...v0.5.2
 [0.5.1]: https://github.com/ledihildawan/gdrive-size-crawler/compare/v0.5.0...v0.5.1
 [0.5.0]: https://github.com/ledihildawan/gdrive-size-crawler/compare/v0.4.0...v0.5.0
