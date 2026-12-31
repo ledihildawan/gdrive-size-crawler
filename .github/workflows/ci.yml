@@ -38,6 +38,9 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      - name: Lint (oxlint)
+        run: pnpm lint
+
       - name: Typecheck (svelte-check)
         run: pnpm check
 
@@ -48,5 +51,5 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: gdrive-size-crawler-chrome-mv3
-          path: .output/*.zip
+          path: apps/extension/.output/*.zip
           retention-days: 14

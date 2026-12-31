@@ -4,36 +4,32 @@ Instructions for AI coding agents working in `gdrive-size-crawler`.
 
 ## Project Overview
 
-Chrome Extension (Manifest V3) built with **WXT**, **Svelte 5**, **Vite**, and **TypeScript** to crawl nested Google Drive folders, calculate unique direct/subtree sizes, and export CSV/JSON reports.
+Monorepo (**pnpm workspaces** + **Turborepo** + **oxlint**) containing the **Google Drive Size Crawler** Chrome Extension (Manifest V3) built with **WXT**, **Svelte 5**, **Vite**, and **TypeScript**.
 
 ## Commands
 
-Run from the repository root (`pnpm` is required):
+Run from the monorepo root (`pnpm` is required):
 
 ```bash
-pnpm install        # Install dependencies & run wxt prepare
-pnpm check          # Typecheck Svelte + TypeScript (must pass with 0 errors/warnings)
-pnpm build          # Production MV3 build (.output/chrome-mv3)
-pnpm zip            # Package extension zip (.output/*.zip)
+pnpm install        # Install workspace dependencies & run wxt prepare
+pnpm lint           # Run oxlint across the monorepo (must pass with 0 errors)
+pnpm check          # Typecheck Svelte + TypeScript via Turborepo (0 errors/warnings)
+pnpm build          # Production MV3 build (apps/extension/.output/chrome-mv3)
+pnpm zip            # Package extension zip (apps/extension/.output/*.zip)
 pnpm dev            # Start WXT dev server with HMR in Chrome
 pnpm changeset      # Create a changeset entry for user-facing changes
 ```
 
-Always run `pnpm check` and `pnpm build` after code changes before committing.
+Always run `pnpm lint`, `pnpm check`, and `pnpm build` after code changes before committing.
 
 ## Repository Structure
 
-- `wxt.config.ts` — WXT configuration, `srcDir: 'src'`, MV3 permissions (`sidePanel`, `storage`, `activeTab`), and `host_permissions`.
-- `src/entrypoints/background.ts` — Service worker (`openPanelOnActionClick`, toolbar badge updates).
-- `src/entrypoints/content.ts` — Content script injected on `https://drive.google.com/*`; handles `CrawlerCommand` messages.
-- `src/entrypoints/sidepanel/` — Svelte 5 Side Panel UI (`App.svelte`, `main.ts`, `app.css`, `index.html`).
-- `src/lib/` — Core crawler modules:
-  - `types.ts` — Shared constants, state interfaces, and message contracts.
-  - `utils.ts` — `SizeCodec`, `extractFolderId`, CSV escaping, file download helper.
-  - `drive-dom.ts` — Google Drive DOM selectors, breadcrumb reader, row scanner, auto-scroller, SPA navigation.
-  - `folder-queue.ts` & `folder-tree.ts` — BFS/DFS queue and folder hierarchy/subtree size calculation.
-  - `storage.ts` — `browser.storage.local` persistence and state change watcher.
-  - `crawler.ts` — `DriveCrawler` state machine and export builders.
+- `turbo.json`, `pnpm-workspace.yaml`, `.oxlintrc.json` — Turborepo pipeline, pnpm workspaces (`apps/*`, `packages/*`), and Oxlint config.
+- `apps/extension/wxt.config.ts` — WXT configuration, `srcDir: 'src'`, MV3 permissions, and `host_permissions`.
+- `apps/extension/src/entrypoints/background.ts` — Service worker (`openPanelOnActionClick`, toolbar badge updates, completion notifications).
+- `apps/extension/src/entrypoints/content.ts` — Content script injected on `https://drive.google.com/*`; handles `CrawlerCommand` messages.
+- `apps/extension/src/entrypoints/sidepanel/` — Svelte 5 Side Panel UI (`App.svelte`, `FolderTreeView.svelte`, `HistoryPanel.svelte`, `HugeIcon.svelte`, `main.ts`, `app.css`, `index.html`).
+- `apps/extension/src/lib/` — Core crawler modules (`types.ts`, `utils.ts`, `drive-dom.ts`, `folder-queue.ts`, `folder-tree.ts`, `storage.ts`, `export.ts`, `crawler.ts`).
 
 ## Coding Conventions
 
