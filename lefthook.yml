@@ -1,0 +1,17 @@
+pre-commit:
+  parallel: true
+  jobs:
+    - name: oxlint
+      glob: "*.{js,mjs,cjs,ts,mts,svelte}"
+      run: pnpm exec oxlint {staged_files}
+    - name: markdownlint
+      glob: "*.md"
+      run: pnpm exec markdownlint-cli2 {staged_files}
+    - name: typecheck
+      glob: "apps/extension/{src/**/*.{ts,svelte},tsconfig.json}"
+      run: pnpm check
+
+commit-msg:
+  jobs:
+    - name: conventional-commits
+      run: 'node -e "const fs=require(''fs'');const msg=(fs.readFileSync(process.argv[1],''utf8'').trim().split(/\r?\n/)[0]||'''');if(!/^(feat|fix|chore|docs|refactor|ci|build|perf|style|test|revert)(\([a-z0-9._-]+\))?!?: .+/.test(msg)&&!/^Merge /.test(msg)){console.error(''Invalid commit message. Use Conventional Commits (e.g. feat, fix, chore).'');process.exit(1);}" {1}'
