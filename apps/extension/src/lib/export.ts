@@ -6,6 +6,7 @@ import {
   SCHEMA_VERSION,
   Strategy,
   type CrawlerUiState,
+  type DriveScope,
   type ScanSnapshot,
   type SerializedSnapshot,
   type SnapshotFolderSummary,
@@ -21,6 +22,7 @@ export interface ExportFolderRecord {
   url: string;
   source: NodeSource;
   status: NodeStatus;
+  scope: DriveScope;
   uniqueItems: number;
   directSize: string;
   subtreeSize: string;
@@ -45,6 +47,7 @@ export interface ExportPayload {
 
 export interface ExportOptions {
   includeAncestors?: boolean;
+  scope?: DriveScope;
 }
 
 export interface FolderDiffRow {
@@ -76,17 +79,18 @@ export const buildExportPayload = ({
   version?: number;
   options?: ExportOptions;
 }): ExportPayload => {
-  const { includeAncestors = false } = options;
+  const { includeAncestors = false, scope } = options;
   const totals = tree.subtreeTotals();
 
   const entries = tree
     .values()
     .filter(
       (node) =>
-        includeAncestors ||
-        node.source !== NodeSource.BREADCRUMB ||
-        node.itemCount > 0 ||
-        node.items.size > 0,
+        (!scope || node.scope === scope) &&
+        (includeAncestors ||
+          node.source !== NodeSource.BREADCRUMB ||
+          node.itemCount > 0 ||
+          node.items.size > 0),
     )
     .map((node) => ({
       node,
@@ -105,6 +109,7 @@ export const buildExportPayload = ({
       url: node.url,
       source: node.source,
       status: node.status,
+      scope: node.scope,
       uniqueItems: Math.max(node.itemCount, node.items.size),
       directSize: SizeCodec.humanize(node.bytesTotal),
       subtreeSize: SizeCodec.humanize(subtreeBytes),
@@ -112,6 +117,13 @@ export const buildExportPayload = ({
       subtreeBytes,
     }),
   );
+
+  const scopedBytes = scope
+    ? folders.reduce((sum, f) => sum + f.rawBytes, 0)
+    : globalBytes;
+  const scopedItems = scope
+    ? folders.reduce((sum, f) => sum + f.uniqueItems, 0)
+    : totalUniqueItems;
 
   return {
     appVersion,
@@ -123,9 +135,9 @@ export const buildExportPayload = ({
       totalFolders: folders.length,
       completedFolders: folders.filter((f) => f.status === NodeStatus.DONE)
         .length,
-      totalUniqueItems,
-      totalSize: SizeCodec.humanize(globalBytes),
-      rawBytes: globalBytes,
+      totalUniqueItems: scopedItems,
+      totalSize: SizeCodec.humanize(scopedBytes),
+      rawBytes: scopedBytes,
     },
   };
 };
@@ -152,22 +164,35 @@ export const buildExportPayloadFromSnapshot = (
 
 export const buildExportPayloadFromUiState = (
   uiState: CrawlerUiState,
+  options: ExportOptions = {},
 ): ExportPayload => {
-  const folders: ExportFolderRecord[] = uiState.folders.map((f) => ({
+  const { scope } = options;
+  const sourceFolders = scope
+    ? uiState.folders.filter((f) => f.scope === scope)
+    : uiState.folders;
+  const folders: ExportFolderRecord[] = sourceFolders.map((f) => ({
     id: f.id,
     name: f.name,
-    parentId: null,
+    parentId: f.parentId,
     children: [],
     path: f.path,
     url: f.url,
     source: f.source,
     status: f.status,
+    scope: f.scope,
     uniqueItems: f.itemsCount,
     directSize: f.directSize,
     subtreeSize: f.subtreeSize,
     rawBytes: f.rawBytes,
     subtreeBytes: f.subtreeBytes,
   }));
+
+  const rawBytes = scope
+    ? folders.reduce((sum, f) => sum + f.rawBytes, 0)
+    : uiState.summary.totalBytes;
+  const uniqueItems = scope
+    ? folders.reduce((sum, f) => sum + f.uniqueItems, 0)
+    : uiState.summary.totalUniqueItems;
 
   return {
     appVersion: APP_VERSION,
@@ -176,11 +201,12 @@ export const buildExportPayloadFromUiState = (
     folders,
     pendingQueue: uiState.queue.map((q) => q.id),
     summary: {
-      totalFolders: uiState.summary.totalFolders,
-      completedFolders: uiState.summary.completedFolders,
-      totalUniqueItems: uiState.summary.totalUniqueItems,
-      totalSize: uiState.summary.totalSize,
-      rawBytes: uiState.summary.totalBytes,
+      totalFolders: folders.length,
+      completedFolders: folders.filter((f) => f.status === NodeStatus.DONE)
+        .length,
+      totalUniqueItems: uniqueItems,
+      totalSize: SizeCodec.humanize(rawBytes),
+      rawBytes,
     },
   };
 };
@@ -198,6 +224,7 @@ export const formatExportCSV = (payload: ExportPayload): string => {
     'parentId',
     'source',
     'status',
+    'scope',
     'uniqueItems',
     'rawBytes',
     'directSize',

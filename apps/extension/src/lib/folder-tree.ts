@@ -1,11 +1,13 @@
 import { DriveDOM, type BreadcrumbSegment } from './drive-dom';
 import {
+  DriveScope,
   NodeSource,
   NodeStatus,
   SOURCE_RANK,
   type FolderNode,
   type SerializedNode,
 } from './types';
+import { inferScopeFromPath } from './utils';
 
 export interface UpsertNodeInput {
   id: string;
@@ -15,6 +17,7 @@ export interface UpsertNodeInput {
   url?: string | null;
   status?: NodeStatus | null;
   source?: NodeSource | null;
+  scope?: DriveScope | null;
 }
 
 export class FolderTree {
@@ -37,8 +40,16 @@ export class FolderTree {
     url = null,
     status = null,
     source = null,
+    scope = null,
   }: UpsertNodeInput): FolderNode {
     const resolvedUrl = url || DriveDOM.buildUrl(id);
+    const parentNode = parentId ? this.#nodes.get(parentId) : undefined;
+    const resolvedScope =
+      scope && scope !== DriveScope.OTHER
+        ? scope
+        : parentNode && parentNode.scope !== DriveScope.OTHER
+          ? parentNode.scope
+          : inferScopeFromPath(path);
     let node = this.#nodes.get(id);
 
     if (!node) {
@@ -53,6 +64,7 @@ export class FolderTree {
         bytesTotal: 0,
         status: status || NodeStatus.PENDING,
         source: source || NodeSource.BREADCRUMB,
+        scope: resolvedScope,
       };
       this.#nodes.set(id, node);
     } else {
@@ -61,6 +73,9 @@ export class FolderTree {
       if (path) node.fallbackPath = path;
       node.url = resolvedUrl;
       if (status) node.status = status;
+      if (resolvedScope !== DriveScope.OTHER) {
+        node.scope = resolvedScope;
+      }
       if (
         source &&
         (SOURCE_RANK[source] ?? 0) > (SOURCE_RANK[node.source] ?? 0)
@@ -80,7 +95,11 @@ export class FolderTree {
     return node;
   }
 
-  ingestBreadcrumb(segments: BreadcrumbSegment[], activeId: string): void {
+  ingestBreadcrumb(
+    segments: BreadcrumbSegment[],
+    activeId: string,
+    scope: DriveScope = DriveScope.OTHER,
+  ): void {
     if (!Array.isArray(segments) || segments.length === 0) return;
     let prevId: string | null = null;
     const names: string[] = [];
@@ -100,6 +119,7 @@ export class FolderTree {
         path: `/ > ${names.join(' > ')}`,
         url: DriveDOM.buildUrl(id),
         source: isLast ? NodeSource.VISITED : NodeSource.BREADCRUMB,
+        scope,
       });
       prevId = id;
     }
@@ -186,6 +206,7 @@ export class FolderTree {
       url: n.url,
       status: n.status,
       source: n.source,
+      scope: n.scope,
       items: includeItems ? Array.from(n.items.entries()) : [],
       itemCount: Math.max(n.itemCount, n.items.size),
       bytesTotal: n.bytesTotal,
@@ -197,14 +218,16 @@ export class FolderTree {
     if (!Array.isArray(data)) return;
     for (const raw of data) {
       const items = new Map(Array.isArray(raw.items) ? raw.items : []);
+      const fallbackPath = raw.fallbackPath || `/ > ${raw.name || raw.id}`;
       const node: FolderNode = {
         id: raw.id,
         name: raw.name,
         parentId: raw.parentId || null,
-        fallbackPath: raw.fallbackPath || `/ > ${raw.name || raw.id}`,
+        fallbackPath,
         url: raw.url || DriveDOM.buildUrl(raw.id),
         status: raw.status || NodeStatus.PENDING,
         source: raw.source || NodeSource.BREADCRUMB,
+        scope: raw.scope ?? inferScopeFromPath(fallbackPath),
         items,
         itemCount: raw.itemCount ?? items.size,
         bytesTotal: Number(raw.bytesTotal) || 0,

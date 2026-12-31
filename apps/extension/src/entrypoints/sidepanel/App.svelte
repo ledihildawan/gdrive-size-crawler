@@ -8,6 +8,7 @@
   import { Storage } from '../../lib/storage';
   import {
     DEFAULT_ACCOUNT_KEY,
+    DriveScope,
     NodeStatus,
     Phase,
     Strategy,
@@ -20,6 +21,8 @@
     downloadFile,
     extractAccountKey,
     formatAccountLabel,
+    formatScopeLabel,
+    SizeCodec,
   } from '../../lib/utils';
   import FolderTreeView from './FolderTreeView.svelte';
   import HistoryPanel from './HistoryPanel.svelte';
@@ -40,6 +43,7 @@
 
   let activeTab = $state<'folders' | 'queue' | 'history'>('folders');
   let viewMode = $state<'tree' | 'list'>('tree');
+  let scopeFilter = $state<'all' | DriveScope>('all');
   let searchQuery = $state<string>('');
   let sortBy = $state<SortKey>('subtree');
   let listLimit = $state<number>(LIST_PAGE_SIZE);
@@ -52,6 +56,7 @@
   $effect(() => {
     void searchQuery;
     void sortBy;
+    void scopeFilter;
     listLimit = LIST_PAGE_SIZE;
   });
 
@@ -62,8 +67,48 @@
 
   const isDriveConnected = $derived(driveTabId !== null);
 
-  const filteredFolders = $derived.by(() => {
+  const hasSharedDrives = $derived(
+    (uiState?.folders ?? []).some(
+      (f) => f.scope === DriveScope.SHARED_DRIVES,
+    ),
+  );
+
+  const scopedFolders = $derived.by(() => {
     const list = uiState?.folders ?? [];
+    if (scopeFilter === 'all') return list;
+    return list.filter((f) => f.scope === scopeFilter);
+  });
+
+  const scopedSummary = $derived.by(() => {
+    if (!uiState) {
+      return {
+        totalSize: '0 B',
+        totalUniqueItems: 0,
+        completedFolders: 0,
+        totalFolders: 0,
+      };
+    }
+    if (scopeFilter === 'all') return uiState.summary;
+
+    const totalBytes = scopedFolders.reduce((sum, f) => sum + f.rawBytes, 0);
+    const totalUniqueItems = scopedFolders.reduce(
+      (sum, f) => sum + f.itemsCount,
+      0,
+    );
+    const completedFolders = scopedFolders.filter(
+      (f) => f.status === NodeStatus.DONE,
+    ).length;
+
+    return {
+      totalSize: SizeCodec.humanize(totalBytes),
+      totalUniqueItems,
+      completedFolders,
+      totalFolders: scopedFolders.length,
+    };
+  });
+
+  const filteredFolders = $derived.by(() => {
+    const list = scopedFolders;
     const q = searchQuery.trim().toLowerCase();
     const filtered = q
       ? list.filter(
@@ -167,10 +212,12 @@
   };
 
   const handleExport = async (format: 'csv' | 'json') => {
+    const activeScope = scopeFilter === 'all' ? undefined : scopeFilter;
     if (isDriveConnected) {
       const res = await sendCommand({
         type: format === 'csv' ? 'EXPORT_CSV' : 'EXPORT_JSON',
         includeAncestors,
+        scope: activeScope,
       });
       if (res?.ok && res.exportData) {
         downloadFile(
@@ -187,9 +234,12 @@
     try {
       const snapshot = await Storage.loadSnapshot(selectedAccountKey);
       const payload = snapshot
-        ? buildExportPayloadFromSnapshot(snapshot, { includeAncestors })
+        ? buildExportPayloadFromSnapshot(snapshot, {
+            includeAncestors,
+            scope: activeScope,
+          })
         : uiState
-          ? buildExportPayloadFromUiState(uiState)
+          ? buildExportPayloadFromUiState(uiState, { scope: activeScope })
           : null;
 
       if (!payload || payload.folders.length === 0) {
@@ -197,18 +247,23 @@
         return;
       }
 
+      const suffix = activeScope ? `-${activeScope}` : '';
       if (format === 'csv') {
         const csv = formatExportCSV(payload);
         if (!csv) {
           errorMsg = 'No folder data to export.';
           return;
         }
-        downloadFile(csv, 'text/csv;charset=utf-8;', 'drive-folders.csv');
+        downloadFile(
+          csv,
+          'text/csv;charset=utf-8;',
+          `drive-folders${suffix}.csv`,
+        );
       } else {
         downloadFile(
           formatExportJSON(payload),
           'application/json;charset=utf-8;',
-          'drive-folders.json',
+          `drive-folders${suffix}.json`,
         );
       }
     } finally {
@@ -539,19 +594,48 @@
     </section>
   {/if}
 
+  <div class="scope-bar segmented" role="group" aria-label="Drive scope filter">
+    <button
+      class={{ active: scopeFilter === 'all' }}
+      onclick={() => (scopeFilter = 'all')}
+    >
+      All
+    </button>
+    <button
+      class={{ active: scopeFilter === DriveScope.MY_DRIVE }}
+      onclick={() => (scopeFilter = DriveScope.MY_DRIVE)}
+    >
+      My Drive
+    </button>
+    <button
+      class={{ active: scopeFilter === DriveScope.SHARED_WITH_ME }}
+      onclick={() => (scopeFilter = DriveScope.SHARED_WITH_ME)}
+    >
+      Shared with me
+    </button>
+    {#if hasSharedDrives}
+      <button
+        class={{ active: scopeFilter === DriveScope.SHARED_DRIVES }}
+        onclick={() => (scopeFilter = DriveScope.SHARED_DRIVES)}
+      >
+        Shared Drives
+      </button>
+    {/if}
+  </div>
+
   <section class="stats-strip" aria-label="Scan summary">
     <div class="stat-cell">
       <span class="stat-lbl">Unique Size</span>
-      <span class="stat-val">{uiState?.summary.totalSize ?? '0 B'}</span>
+      <span class="stat-val">{scopedSummary.totalSize}</span>
     </div>
     <div class="stat-cell">
       <span class="stat-lbl">Unique Files</span>
-      <span class="stat-val">{uiState?.summary.totalUniqueItems ?? 0}</span>
+      <span class="stat-val">{scopedSummary.totalUniqueItems}</span>
     </div>
     <div class="stat-cell">
       <span class="stat-lbl">Scanned</span>
       <span class="stat-val">
-        {uiState?.summary.completedFolders ?? 0}<span class="stat-muted">/{uiState?.summary.totalFolders ?? 0}</span>
+        {scopedSummary.completedFolders}<span class="stat-muted">/{scopedSummary.totalFolders}</span>
       </span>
     </div>
   </section>
@@ -564,7 +648,7 @@
       onclick={() => (activeTab = 'folders')}
     >
       <span>Folders</span>
-      <span class="tab-count">{uiState?.folders.length ?? 0}</span>
+      <span class="tab-count">{scopedFolders.length}</span>
     </button>
     <button
       role="tab"
@@ -619,9 +703,10 @@
 
     {#if viewMode === 'tree'}
       <FolderTreeView
-        folders={uiState?.folders ?? []}
+        folders={scopedFolders}
         {searchQuery}
         {sortBy}
+        showScopeBadge={scopeFilter === 'all'}
         {isDriveConnected}
         onRescan={(id) => sendCommand({ type: 'RESCAN', urlOrId: id })}
       />
@@ -638,6 +723,9 @@
                 </div>
                 <div class="folder-path" title={folder.path}>
                   {parentPathOf(folder.path, folder.name)}
+                  {#if scopeFilter === 'all'}
+                    · {formatScopeLabel(folder.scope)}
+                  {/if}
                 </div>
               </div>
               <div class="folder-meta">
@@ -761,7 +849,7 @@
     <div class="footer">
       <button
         class="btn btn-secondary flex-1"
-        disabled={busy || (uiState?.folders.length ?? 0) === 0}
+        disabled={busy || scopedFolders.length === 0}
         onclick={() => handleExport('csv')}
       >
         <HugeIcon name="download" size={15} />
@@ -769,7 +857,7 @@
       </button>
       <button
         class="btn btn-secondary flex-1"
-        disabled={busy || (uiState?.folders.length ?? 0) === 0}
+        disabled={busy || scopedFolders.length === 0}
         onclick={() => handleExport('json')}
       >
         <HugeIcon name="download" size={15} />
@@ -1135,6 +1223,15 @@
   }
   .rescan-form .btn-sm {
     height: 30px;
+  }
+
+  .scope-bar {
+    display: flex;
+    width: 100%;
+  }
+  .scope-bar button {
+    flex: 1;
+    white-space: nowrap;
   }
 
   .stats-strip {

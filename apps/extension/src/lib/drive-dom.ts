@@ -1,4 +1,9 @@
-import { extractAccountKey, SizeCodec } from './utils';
+import { DriveScope } from './types';
+import {
+  extractAccountKey,
+  inferScopeFromRootName,
+  SizeCodec,
+} from './utils';
 
 const FOLDER_ARIA_RE =
   /\b(folder|dossier|ordner|carpeta|pasta|cartella|map|папка|тека|フォルダ|文件夹|資料夾|폴더|مجلد|mappe)\b/i;
@@ -42,12 +47,44 @@ export const DriveDOM = {
   parseLocation(): { id: string; url: string } {
     const url = window.location.href.split(/[?#]/)[0] ?? window.location.href;
     const seg = url.match(/\/folders\/([^/]+)/);
-    return { id: seg?.[1] ?? 'root', url };
+    if (seg?.[1]) return { id: seg[1], url };
+    if (/\/shared-with-me(?:\/|$)/i.test(url)) {
+      return { id: 'shared-with-me', url };
+    }
+    if (/\/shared-drives(?:\/|$)/i.test(url)) {
+      return { id: 'shared-drives', url };
+    }
+    return { id: 'root', url };
   },
 
   buildUrl(id: string): string {
     const base = getBasePath();
-    return id === 'root' ? `${base}/my-drive` : `${base}/folders/${id}`;
+    if (id === 'root') return `${base}/my-drive`;
+    if (id === 'shared-with-me') return `${base}/shared-with-me`;
+    if (id === 'shared-drives') return `${base}/shared-drives`;
+    return `${base}/folders/${id}`;
+  },
+
+  detectScope(url: string, segments: BreadcrumbSegment[]): DriveScope {
+    if (/\/shared-with-me(?:\/|$)/i.test(url)) {
+      return DriveScope.SHARED_WITH_ME;
+    }
+    if (/\/shared-drives(?:\/|$)/i.test(url)) {
+      return DriveScope.SHARED_DRIVES;
+    }
+    if (/\/my-drive(?:\/|$)/i.test(url)) {
+      return DriveScope.MY_DRIVE;
+    }
+
+    const first = segments[0];
+    if (first?.id === 'root') return DriveScope.MY_DRIVE;
+    if (first?.id === 'shared-with-me') return DriveScope.SHARED_WITH_ME;
+    if (first?.id === 'shared-drives') return DriveScope.SHARED_DRIVES;
+
+    const byName = inferScopeFromRootName(first?.name);
+    if (byName) return byName;
+
+    return DriveScope.OTHER;
   },
 
   navigate(id: string): string {

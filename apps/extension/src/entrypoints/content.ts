@@ -60,12 +60,15 @@ export default defineContentScript({
         case 'EXPORT_CSV': {
           const csv = crawler.exportCSVString({
             includeAncestors: cmd.includeAncestors,
+            scope: cmd.scope,
           });
           if (!csv) return { ok: false, error: 'No folder data to export.' };
           return {
             ok: true,
             exportData: {
-              filename: 'drive-folders.csv',
+              filename: cmd.scope
+                ? `drive-folders-${cmd.scope}.csv`
+                : 'drive-folders.csv',
               mime: 'text/csv;charset=utf-8;',
               content: csv,
             },
@@ -74,11 +77,14 @@ export default defineContentScript({
         case 'EXPORT_JSON': {
           const json = crawler.exportJSONString({
             includeAncestors: cmd.includeAncestors,
+            scope: cmd.scope,
           });
           return {
             ok: true,
             exportData: {
-              filename: 'drive-folders.json',
+              filename: cmd.scope
+                ? `drive-folders-${cmd.scope}.json`
+                : 'drive-folders.json',
               mime: 'application/json;charset=utf-8;',
               content: json,
             },

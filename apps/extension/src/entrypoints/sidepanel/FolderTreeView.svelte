@@ -1,5 +1,6 @@
 <script lang="ts">
   import { NodeStatus, type UiFolderRow } from '../../lib/types';
+  import { formatScopeLabel } from '../../lib/utils';
   import HugeIcon from './HugeIcon.svelte';
 
   type SortKey = 'subtree' | 'direct' | 'name' | 'status';
@@ -15,12 +16,14 @@
     folders,
     searchQuery,
     sortBy,
+    showScopeBadge = false,
     isDriveConnected,
     onRescan,
   }: {
     folders: UiFolderRow[];
     searchQuery: string;
     sortBy: SortKey;
+    showScopeBadge?: boolean;
     isDriveConnected: boolean;
     onRescan: (id: string) => void;
   } = $props();
@@ -169,6 +172,9 @@
           </div>
           <div class="folder-meta-line">
             {row.folder.itemsCount} items · direct {row.folder.directSize}
+            {#if showScopeBadge}
+              · {formatScopeLabel(row.folder.scope)}
+            {/if}
           </div>
         </div>
 

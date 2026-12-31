@@ -44,6 +44,14 @@ export const Strategy = {
 } as const;
 export type Strategy = (typeof Strategy)[keyof typeof Strategy];
 
+export const DriveScope = {
+  MY_DRIVE: 'my-drive',
+  SHARED_WITH_ME: 'shared-with-me',
+  SHARED_DRIVES: 'shared-drives',
+  OTHER: 'other',
+} as const;
+export type DriveScope = (typeof DriveScope)[keyof typeof DriveScope];
+
 export const DEFAULTS = {
   MIN_DELAY_SEC: 1,
   MAX_DELAY_SEC: 3,
@@ -65,6 +73,7 @@ export interface FolderNode {
   bytesTotal: number;
   status: NodeStatus;
   source: NodeSource;
+  scope: DriveScope;
 }
 
 export interface SerializedNode {
@@ -75,6 +84,7 @@ export interface SerializedNode {
   url: string;
   status: NodeStatus;
   source: NodeSource;
+  scope?: DriveScope;
   items: [string, number][];
   itemCount?: number;
   bytesTotal: number;
@@ -101,6 +111,7 @@ export interface UiFolderRow {
   url: string;
   status: NodeStatus;
   source: NodeSource;
+  scope: DriveScope;
   displayStatus: string;
   itemsCount: number;
   rawBytes: number;
@@ -191,8 +202,8 @@ export type CrawlerCommand =
   | { type: 'SET_IDLE_LIMIT'; seconds: number }
   | { type: 'QUEUE_REMOVE'; id: string }
   | { type: 'QUEUE_PRIORITIZE'; id: string }
-  | { type: 'EXPORT_CSV'; includeAncestors?: boolean }
-  | { type: 'EXPORT_JSON'; includeAncestors?: boolean };
+  | { type: 'EXPORT_CSV'; includeAncestors?: boolean; scope?: DriveScope }
+  | { type: 'EXPORT_JSON'; includeAncestors?: boolean; scope?: DriveScope };
 
 export interface CommandResponse {
   ok: boolean;
