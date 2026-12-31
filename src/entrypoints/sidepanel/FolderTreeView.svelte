@@ -151,12 +151,12 @@
           >
             <HugeIcon
               name={row.expanded ? 'chevron-down' : 'chevron-right'}
-              size={13}
+              size={14}
             />
           </button>
         {:else}
           <span class="chevron-spacer">
-            <HugeIcon name="folder" size={12} />
+            <HugeIcon name="folder" size={14} />
           </span>
         {/if}
 
@@ -194,7 +194,7 @@
               title="Rescan this folder"
               aria-label="Rescan this folder"
             >
-              <HugeIcon name="refresh" size={12} />
+              <HugeIcon name="refresh" size={14} />
             </button>
           </div>
         </div>
@@ -302,7 +302,8 @@
 
   .chevron,
   .chevron-spacer {
-    width: 16px;
+    width: 18px;
+    height: 18px;
     flex-shrink: 0;
     display: inline-flex;
     align-items: center;
@@ -327,7 +328,8 @@
   }
 
   .folder-name {
-    font-size: 12px;
+    font-size: var(--text-base);
+    line-height: var(--leading-tight);
     font-weight: 600;
     white-space: nowrap;
     overflow: hidden;
@@ -343,22 +345,23 @@
   }
 
   .folder-meta-line {
-    font-size: 10px;
+    font-size: var(--text-xs);
     color: var(--text-muted);
     font-variant-numeric: tabular-nums;
+    margin-top: 2px;
   }
 
   .folder-meta {
     display: flex;
     flex-direction: column;
     align-items: flex-end;
-    gap: 3px;
+    gap: 4px;
     flex-shrink: 0;
   }
 
   .folder-size {
     font-weight: 700;
-    font-size: 12px;
+    font-size: var(--text-sm);
     font-variant-numeric: tabular-nums;
   }
 
@@ -369,9 +372,9 @@
   }
 
   .status-pill {
-    font-size: 10px;
+    font-size: var(--text-xs);
     font-weight: 600;
-    padding: 1px 6px;
+    padding: 1px 7px;
     border-radius: 999px;
     background: var(--surface-alt);
     color: var(--text-muted);
@@ -386,14 +389,16 @@
   }
 
   .btn-mini {
+    width: 24px;
+    height: 24px;
     display: inline-flex;
     align-items: center;
     justify-content: center;
     border: 1px solid var(--border);
     background: var(--bg);
-    border-radius: 4px;
-    padding: 3px 5px;
-    font-size: 11px;
+    border-radius: var(--radius-sm);
+    padding: 0;
+    font-size: var(--text-xs);
     cursor: pointer;
     color: var(--text-secondary);
   }

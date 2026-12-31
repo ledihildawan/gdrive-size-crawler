@@ -364,7 +364,7 @@
         disabled={busy || !isDriveConnected}
         onclick={() => sendCommand({ type: 'STOP' })}
       >
-        <HugeIcon name="pause" size={14} />
+        <HugeIcon name="pause" size={15} />
         <span>Pause</span>
       </button>
     {:else}
@@ -373,7 +373,7 @@
         disabled={busy || !isDriveConnected}
         onclick={() => sendCommand({ type: 'START' })}
       >
-        <HugeIcon name="play" size={14} />
+        <HugeIcon name="play" size={15} />
         <span>Start Scan</span>
       </button>
     {/if}
@@ -384,7 +384,7 @@
         disabled={busy || !isDriveConnected}
         onclick={() => sendCommand({ type: 'SKIP' })}
       >
-        <HugeIcon name="next" size={14} />
+        <HugeIcon name="next" size={15} />
         <span>Skip</span>
       </button>
     {/if}
@@ -404,7 +404,7 @@
       title="Crawler settings & rescan by URL"
       aria-label="Toggle settings"
     >
-      <HugeIcon name="settings" size={15} />
+      <HugeIcon name="settings" size={16} />
     </button>
   </section>
 
@@ -633,7 +633,7 @@
                     title="Rescan this folder"
                     aria-label="Rescan this folder"
                   >
-                    <HugeIcon name="refresh" size={12} />
+                    <HugeIcon name="refresh" size={14} />
                   </button>
                 </div>
               </div>
@@ -686,7 +686,7 @@
                 title="Move to top of queue"
                 aria-label="Move to top of queue"
               >
-                <HugeIcon name="arrow-up" size={12} />
+                <HugeIcon name="arrow-up" size={14} />
               </button>
               <button
                 class="btn-mini"
@@ -695,7 +695,7 @@
                 title="Remove from queue"
                 aria-label="Remove from queue"
               >
-                <HugeIcon name="cancel" size={12} />
+                <HugeIcon name="cancel" size={14} />
               </button>
             </div>
           </div>
@@ -734,7 +734,7 @@
         disabled={busy || (uiState?.folders.length ?? 0) === 0}
         onclick={() => handleExport('csv')}
       >
-        <HugeIcon name="download" size={14} />
+        <HugeIcon name="download" size={15} />
         <span>Export CSV</span>
       </button>
       <button
@@ -742,7 +742,7 @@
         disabled={busy || (uiState?.folders.length ?? 0) === 0}
         onclick={() => handleExport('json')}
       >
-        <HugeIcon name="download" size={14} />
+        <HugeIcon name="download" size={15} />
         <span>Export JSON</span>
       </button>
     </div>
@@ -775,9 +775,10 @@
 
   h1 {
     margin: 0;
-    font-size: 14px;
+    font-size: var(--text-md);
+    line-height: var(--leading-tight);
     font-weight: 700;
-    letter-spacing: -0.01em;
+    letter-spacing: -0.015em;
   }
 
   .header-badges {
@@ -790,9 +791,9 @@
   .account-pill,
   .account-select {
     font-family: var(--font-mono);
-    font-size: 11px;
+    font-size: var(--text-xs);
     font-weight: 600;
-    padding: 2px 8px;
+    padding: 3px 8px;
     border-radius: 999px;
     background: var(--surface);
     border: 1px solid var(--border);
@@ -804,11 +805,11 @@
     display: inline-flex;
     align-items: center;
     gap: 5px;
-    padding: 2px 8px;
+    padding: 3px 8px;
     border-radius: 999px;
-    font-size: 10px;
+    font-size: var(--text-xs);
     font-weight: 700;
-    letter-spacing: 0.04em;
+    letter-spacing: 0.03em;
   }
 
   .status-dot {
@@ -885,7 +886,8 @@
   }
 
   .active-name {
-    font-size: 13px;
+    font-size: var(--text-base);
+    line-height: var(--leading-tight);
     font-weight: 600;
     white-space: nowrap;
     overflow: hidden;
@@ -893,19 +895,19 @@
   }
 
   .active-path {
-    font-size: 11px;
+    font-size: var(--text-xs);
     color: var(--text-muted);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
-    margin-top: 1px;
+    margin-top: 2px;
   }
 
   .notice {
     margin-top: 6px;
     padding-top: 6px;
     border-top: 1px solid var(--border);
-    font-size: 11px;
+    font-size: var(--text-xs);
     color: var(--text-secondary);
   }
 
@@ -919,7 +921,7 @@
   }
 
   .btn {
-    height: 32px;
+    height: 34px;
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -927,7 +929,7 @@
     border: 1px solid transparent;
     border-radius: var(--radius-sm);
     padding: 0 12px;
-    font-size: 12px;
+    font-size: var(--text-sm);
     font-weight: 600;
     cursor: pointer;
     transition: background 0.15s, border-color 0.15s, opacity 0.15s;
@@ -939,9 +941,9 @@
   }
 
   .btn-sm {
-    height: 28px;
+    height: 30px;
     padding: 0 10px;
-    font-size: 12px;
+    font-size: var(--text-sm);
   }
 
   .btn-primary {
@@ -968,7 +970,7 @@
   }
 
   .btn-icon {
-    width: 32px;
+    width: 34px;
     padding: 0;
     background: var(--surface);
     border-color: var(--border-strong);
@@ -1097,16 +1099,16 @@
     border-right: none;
   }
   .stat-lbl {
-    font-size: 10px;
+    font-size: var(--text-xs);
     font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
+    letter-spacing: 0.02em;
     color: var(--text-muted);
   }
   .stat-val {
-    font-size: 15px;
+    font-size: var(--text-md);
+    line-height: var(--leading-tight);
     font-weight: 700;
-    letter-spacing: -0.01em;
+    letter-spacing: -0.015em;
     font-variant-numeric: tabular-nums;
   }
   .stat-muted {
@@ -1131,10 +1133,10 @@
     background: transparent;
     border: none;
     border-radius: 4px;
-    padding: 5px 6px;
+    padding: 6px;
     cursor: pointer;
     color: var(--text-muted);
-    font-size: 12px;
+    font-size: var(--text-sm);
     font-weight: 600;
     transition: background 0.15s, color 0.15s;
   }
@@ -1147,9 +1149,9 @@
     box-shadow: var(--shadow-sm);
   }
   .tab-count {
-    font-size: 10px;
+    font-size: var(--text-xs);
     font-weight: 600;
-    padding: 1px 5px;
+    padding: 1px 6px;
     border-radius: 999px;
     background: var(--bg);
     color: var(--text-muted);
@@ -1264,7 +1266,8 @@
   }
   .folder-name {
     font-weight: 600;
-    font-size: 12px;
+    font-size: var(--text-base);
+    line-height: var(--leading-tight);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -1278,23 +1281,24 @@
     color: var(--primary);
   }
   .folder-path {
-    font-size: 11px;
+    font-size: var(--text-xs);
     color: var(--text-muted);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+    margin-top: 2px;
   }
 
   .folder-meta {
     display: flex;
     flex-direction: column;
     align-items: flex-end;
-    gap: 3px;
+    gap: 4px;
     flex-shrink: 0;
   }
   .folder-size {
     font-weight: 700;
-    font-size: 12px;
+    font-size: var(--text-sm);
     font-variant-numeric: tabular-nums;
   }
   .folder-actions {
@@ -1304,9 +1308,9 @@
   }
 
   .status-pill {
-    font-size: 10px;
+    font-size: var(--text-xs);
     font-weight: 600;
-    padding: 1px 6px;
+    padding: 1px 7px;
     border-radius: 999px;
     background: var(--surface-alt);
     color: var(--text-muted);
@@ -1321,14 +1325,16 @@
   }
 
   .btn-mini {
+    width: 24px;
+    height: 24px;
     display: inline-flex;
     align-items: center;
     justify-content: center;
     border: 1px solid var(--border);
     background: var(--bg);
-    border-radius: 4px;
-    padding: 3px 5px;
-    font-size: 11px;
+    border-radius: var(--radius-sm);
+    padding: 0;
+    font-size: var(--text-xs);
     cursor: pointer;
     color: var(--text-secondary);
   }

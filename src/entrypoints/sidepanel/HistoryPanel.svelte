@@ -316,7 +316,7 @@
                 title="Delete snapshot"
                 aria-label="Delete snapshot"
               >
-                <HugeIcon name="cancel" size={12} />
+                <HugeIcon name="cancel" size={14} />
               </button>
             </div>
           </div>
@@ -375,9 +375,13 @@
   }
 
   .btn-mini {
-    border-radius: 4px;
-    padding: 2px 6px;
-    font-size: 11px;
+    min-height: 24px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: var(--radius-sm);
+    padding: 2px 7px;
+    font-size: var(--text-xs);
     font-weight: 500;
   }
 
@@ -445,13 +449,13 @@
   }
   .diff-name {
     font-weight: 600;
-    font-size: 12px;
+    font-size: var(--text-sm);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
   }
   .diff-path {
-    font-size: 10px;
+    font-size: var(--text-xs);
     color: var(--text-muted);
     white-space: nowrap;
     overflow: hidden;
@@ -465,7 +469,7 @@
     flex-shrink: 0;
   }
   .diff-sub {
-    font-size: 10px;
+    font-size: var(--text-xs);
     color: var(--text-muted);
   }
 
@@ -549,11 +553,11 @@
     align-items: center;
     gap: 6px;
     font-weight: 600;
-    font-size: 12px;
+    font-size: var(--text-base);
   }
 
   .snap-meta {
-    font-size: 10px;
+    font-size: var(--text-xs);
     color: var(--text-muted);
     margin-top: 2px;
   }
@@ -568,7 +572,8 @@
 
   .snap-size {
     font-weight: 700;
-    font-size: 12px;
+    font-size: var(--text-sm);
+    font-variant-numeric: tabular-nums;
   }
 
   .snap-actions {
