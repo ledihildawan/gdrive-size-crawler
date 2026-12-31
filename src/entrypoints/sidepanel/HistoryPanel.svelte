@@ -15,6 +15,7 @@
     type ScanSnapshot,
   } from '../../lib/types';
   import { downloadFile, SizeCodec } from '../../lib/utils';
+  import HugeIcon from './HugeIcon.svelte';
 
   let {
     accountKey,
@@ -26,9 +27,17 @@
     currentUiState: CrawlerUiState | null;
   } = $props();
 
+  const DIFF_PAGE_SIZE = 30;
   let selectedBaselineId = $state<string | null>(null);
   let snapshotLabel = $state<string>('');
   let showUnchanged = $state<boolean>(false);
+  let diffLimit = $state<number>(DIFF_PAGE_SIZE);
+
+  $effect(() => {
+    void selectedBaselineId;
+    void showUnchanged;
+    diffLimit = DIFF_PAGE_SIZE;
+  });
 
   const selectedBaseline = $derived(
     history.find((s) => s.id === selectedBaselineId) ?? null,
@@ -54,6 +63,9 @@
       ? all
       : all.filter((row) => row.changeType !== 'unchanged');
   });
+
+  const visibleDiffRows = $derived(diffRows.slice(0, diffLimit));
+  const hasMoreDiffs = $derived(diffRows.length > diffLimit);
 
   const totalGrowthBytes = $derived.by(() => {
     if (!selectedBaseline || !currentUiState) return 0;
@@ -199,7 +211,7 @@
         {#if diffRows.length === 0}
           <div class="empty">No folder size differences detected.</div>
         {:else}
-          {#each diffRows as row (row.id)}
+          {#each visibleDiffRows as row (row.id)}
             <div class="diff-row">
               <div class="diff-info">
                 <div class="diff-name" title={row.path}>{row.name}</div>
@@ -223,6 +235,19 @@
               </div>
             </div>
           {/each}
+          {#if diffRows.length > 0}
+            <div class="diff-summary">
+              <span>Showing {visibleDiffRows.length} of {diffRows.length} folders</span>
+              {#if hasMoreDiffs}
+                <button
+                  class="btn-link"
+                  onclick={() => (diffLimit += DIFF_PAGE_SIZE)}
+                >
+                  Show more
+                </button>
+              {/if}
+            </div>
+          {/if}
         {/if}
       </div>
     </div>
@@ -289,8 +314,9 @@
                 class="btn-mini"
                 onclick={() => handleDeleteSnapshot(snap.id)}
                 title="Delete snapshot"
+                aria-label="Delete snapshot"
               >
-                ×
+                <HugeIcon name="cancel" size={14} />
               </button>
             </div>
           </div>
@@ -314,9 +340,11 @@
 
   .snapshot-bar input {
     flex: 1;
-    padding: 5px 8px;
+    min-width: 0;
+    height: 30px;
+    padding: 0 9px;
     border: 1px solid var(--border);
-    border-radius: 6px;
+    border-radius: var(--radius-sm);
     background: var(--surface);
     font-size: 12px;
   }
@@ -324,13 +352,20 @@
   .btn-action,
   .btn-ghost,
   .btn-mini {
-    border: 1px solid var(--border);
+    border: 1px solid var(--border-strong);
     background: var(--surface);
-    border-radius: 6px;
-    padding: 4px 8px;
+    border-radius: var(--radius-sm);
+    padding: 4px 9px;
     font-size: 12px;
     font-weight: 600;
+    color: var(--text-secondary);
     cursor: pointer;
+  }
+  .btn-action:hover:not(:disabled),
+  .btn-ghost:hover:not(:disabled),
+  .btn-mini:hover:not(:disabled) {
+    background: var(--surface-hover);
+    color: var(--text);
   }
 
   .btn-action:disabled,
@@ -340,9 +375,13 @@
   }
 
   .btn-mini {
-    border-radius: 4px;
-    padding: 2px 6px;
-    font-size: 11px;
+    min-height: 24px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: var(--radius-sm);
+    padding: 2px 7px;
+    font-size: var(--text-xs);
     font-weight: 500;
   }
 
@@ -410,13 +449,13 @@
   }
   .diff-name {
     font-weight: 600;
-    font-size: 12px;
+    font-size: var(--text-sm);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
   }
   .diff-path {
-    font-size: 10px;
+    font-size: var(--text-xs);
     color: var(--text-muted);
     white-space: nowrap;
     overflow: hidden;
@@ -430,8 +469,29 @@
     flex-shrink: 0;
   }
   .diff-sub {
-    font-size: 10px;
+    font-size: var(--text-xs);
     color: var(--text-muted);
+  }
+
+  .diff-summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 6px 0 2px;
+    font-size: 11px;
+    color: var(--text-muted);
+  }
+
+  .btn-link {
+    background: none;
+    border: none;
+    padding: 0;
+    color: var(--primary);
+    font-size: 11px;
+    cursor: pointer;
+  }
+  .btn-link:hover {
+    text-decoration: underline;
   }
 
   .delta,
@@ -457,7 +517,7 @@
   }
 
   .list-container {
-    max-height: 320px;
+    max-height: clamp(260px, 44vh, 480px);
     overflow-y: auto;
     border: 1px solid var(--border);
     border-radius: var(--radius);
@@ -493,11 +553,11 @@
     align-items: center;
     gap: 6px;
     font-weight: 600;
-    font-size: 12px;
+    font-size: var(--text-base);
   }
 
   .snap-meta {
-    font-size: 10px;
+    font-size: var(--text-xs);
     color: var(--text-muted);
     margin-top: 2px;
   }
@@ -512,11 +572,29 @@
 
   .snap-size {
     font-weight: 700;
-    font-size: 12px;
+    font-size: var(--text-sm);
+    font-variant-numeric: tabular-nums;
   }
 
   .snap-actions {
     display: flex;
     gap: 4px;
+  }
+
+  @container panel (width <= 340px) {
+    .snapshot-bar {
+      flex-wrap: wrap;
+    }
+    .snapshot-bar input {
+      flex-basis: 100%;
+    }
+  }
+
+  @container panel (width >= 480px) {
+    .snap-right {
+      flex-direction: row;
+      align-items: center;
+      gap: 10px;
+    }
   }
 </style>

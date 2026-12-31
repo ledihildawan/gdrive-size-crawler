@@ -1,5 +1,6 @@
 <script lang="ts">
   import { NodeStatus, type UiFolderRow } from '../../lib/types';
+  import HugeIcon from './HugeIcon.svelte';
 
   type SortKey = 'subtree' | 'direct' | 'name' | 'status';
 
@@ -24,7 +25,15 @@
     onRescan: (id: string) => void;
   } = $props();
 
+  const PAGE_SIZE = 50;
   let expandedIds = $state<Set<string>>(new Set());
+  let renderLimit = $state<number>(PAGE_SIZE);
+
+  $effect(() => {
+    void searchQuery;
+    void sortBy;
+    renderLimit = PAGE_SIZE;
+  });
 
   const compareRows = (a: UiFolderRow, b: UiFolderRow): number => {
     if (sortBy === 'subtree') return b.subtreeBytes - a.subtreeBytes;
@@ -101,6 +110,9 @@
     return { rows, parentIds: Array.from(childrenMap.keys()) };
   });
 
+  const visibleRows = $derived(treeData.rows.slice(0, renderLimit));
+  const hasMore = $derived(treeData.rows.length > renderLimit);
+
   const toggleExpand = (id: string) => {
     const next = new Set(expandedIds);
     if (next.has(id)) next.delete(id);
@@ -129,7 +141,7 @@
   {#if treeData.rows.length === 0}
     <div class="empty">No folders scanned yet. Click Start Scan on a Drive folder.</div>
   {:else}
-    {#each treeData.rows as row (row.folder.id)}
+    {#each visibleRows as row (row.folder.id)}
       <div class="tree-item" style={`padding-left: ${10 + row.depth * 14}px`}>
         {#if row.hasChildren}
           <button
@@ -137,10 +149,15 @@
             onclick={() => toggleExpand(row.folder.id)}
             aria-label={row.expanded ? 'Collapse folder' : 'Expand folder'}
           >
-            {row.expanded ? '▾' : '▸'}
+            <HugeIcon
+              name={row.expanded ? 'chevron-down' : 'chevron-right'}
+              size={14}
+            />
           </button>
         {:else}
-          <span class="chevron-spacer">•</span>
+          <span class="chevron-spacer">
+            <HugeIcon name="folder" size={14} />
+          </span>
         {/if}
 
         <div class="folder-main">
@@ -175,13 +192,36 @@
               disabled={!isDriveConnected}
               onclick={() => onRescan(row.folder.id)}
               title="Rescan this folder"
+              aria-label="Rescan this folder"
             >
-              ↻
+              <HugeIcon name="refresh" size={14} />
             </button>
           </div>
         </div>
       </div>
     {/each}
+    {#if treeData.rows.length > 0}
+      <div class="list-summary">
+        <span>Showing {visibleRows.length} of {treeData.rows.length} folders</span>
+        {#if hasMore}
+          <div class="summary-actions">
+            <button
+              class="btn-link"
+              onclick={() => (renderLimit += PAGE_SIZE)}
+            >
+              Show {Math.min(PAGE_SIZE, treeData.rows.length - renderLimit)} more
+            </button>
+            <span class="sep">·</span>
+            <button
+              class="btn-link"
+              onclick={() => (renderLimit = treeData.rows.length)}
+            >
+              Show all
+            </button>
+          </div>
+        {/if}
+      </div>
+    {/if}
   {/if}
 </div>
 
@@ -212,16 +252,34 @@
 
   .list-container {
     flex: 1;
-    min-height: 160px;
-    max-height: 360px;
+    min-height: 200px;
+    max-height: clamp(280px, 48vh, 520px);
     overflow-y: auto;
     border: 1px solid var(--border);
     border-radius: var(--radius);
     background: var(--surface);
   }
 
+  .list-summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 10px;
+    font-size: 11px;
+    color: var(--text-muted);
+    background: var(--surface-alt);
+    border-top: 1px solid var(--border);
+  }
+
+  .summary-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
   .empty {
-    padding: 20px 12px;
+    padding: 28px 14px;
     text-align: center;
     color: var(--text-muted);
     font-size: 12px;
@@ -233,6 +291,10 @@
     gap: 6px;
     padding: 7px 10px;
     border-bottom: 1px solid var(--border);
+    transition: background 0.12s;
+  }
+  .tree-item:hover {
+    background: var(--surface-hover);
   }
   .tree-item:last-child {
     border-bottom: none;
@@ -240,10 +302,12 @@
 
   .chevron,
   .chevron-spacer {
-    width: 16px;
+    width: 18px;
+    height: 18px;
     flex-shrink: 0;
-    text-align: center;
-    font-size: 12px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     color: var(--text-muted);
   }
 
@@ -252,6 +316,9 @@
     border: none;
     padding: 0;
     cursor: pointer;
+    color: var(--text-secondary);
+  }
+  .chevron:hover {
     color: var(--text);
   }
 
@@ -261,6 +328,8 @@
   }
 
   .folder-name {
+    font-size: var(--text-base);
+    line-height: var(--leading-tight);
     font-weight: 600;
     white-space: nowrap;
     overflow: hidden;
@@ -276,21 +345,24 @@
   }
 
   .folder-meta-line {
-    font-size: 10px;
+    font-size: var(--text-xs);
     color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
+    margin-top: 2px;
   }
 
   .folder-meta {
     display: flex;
     flex-direction: column;
     align-items: flex-end;
-    gap: 3px;
+    gap: 4px;
     flex-shrink: 0;
   }
 
   .folder-size {
     font-weight: 700;
-    font-size: 12px;
+    font-size: var(--text-sm);
+    font-variant-numeric: tabular-nums;
   }
 
   .folder-actions {
@@ -300,34 +372,50 @@
   }
 
   .status-pill {
-    font-size: 10px;
-    padding: 1px 6px;
+    font-size: var(--text-xs);
+    font-weight: 600;
+    padding: 1px 7px;
     border-radius: 999px;
     background: var(--surface-alt);
     color: var(--text-muted);
   }
   .status-pill.done {
-    background: rgba(30, 142, 62, 0.14);
+    background: var(--success-soft);
     color: var(--success);
   }
   .status-pill.scanning {
-    background: rgba(26, 115, 232, 0.14);
+    background: var(--primary-soft);
     color: var(--primary);
   }
 
   .btn-mini {
+    width: 24px;
+    height: 24px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     border: 1px solid var(--border);
     background: var(--bg);
-    border-radius: 4px;
-    padding: 1px 5px;
-    font-size: 11px;
+    border-radius: var(--radius-sm);
+    padding: 0;
+    font-size: var(--text-xs);
     cursor: pointer;
+    color: var(--text-secondary);
   }
   .btn-mini:hover:not(:disabled) {
     background: var(--surface-alt);
+    color: var(--text);
   }
   .btn-mini:disabled {
-    opacity: 0.5;
+    opacity: 0.45;
     cursor: not-allowed;
+  }
+
+  @container panel (width >= 480px) {
+    .folder-meta {
+      flex-direction: row;
+      align-items: center;
+      gap: 10px;
+    }
   }
 </style>

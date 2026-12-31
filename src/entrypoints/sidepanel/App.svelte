@@ -23,8 +23,11 @@
   } from '../../lib/utils';
   import FolderTreeView from './FolderTreeView.svelte';
   import HistoryPanel from './HistoryPanel.svelte';
+  import HugeIcon from './HugeIcon.svelte';
 
   type SortKey = 'subtree' | 'direct' | 'name' | 'status';
+
+  const LIST_PAGE_SIZE = 50;
 
   let selectedAccountKey = $state<string>(DEFAULT_ACCOUNT_KEY);
   let knownAccounts = $state<string[]>([DEFAULT_ACCOUNT_KEY]);
@@ -39,9 +42,17 @@
   let viewMode = $state<'tree' | 'list'>('tree');
   let searchQuery = $state<string>('');
   let sortBy = $state<SortKey>('subtree');
+  let listLimit = $state<number>(LIST_PAGE_SIZE);
+  let queueLimit = $state<number>(LIST_PAGE_SIZE);
   let rescanInput = $state<string>('');
   let showSettings = $state<boolean>(false);
   let includeAncestors = $state<boolean>(false);
+
+  $effect(() => {
+    void searchQuery;
+    void sortBy;
+    listLimit = LIST_PAGE_SIZE;
+  });
 
   let minDelayInput = $state<number>(1);
   let maxDelayInput = $state<number>(3);
@@ -71,6 +82,17 @@
 
     return filtered;
   });
+
+  const visibleListFolders = $derived(filteredFolders.slice(0, listLimit));
+  const visibleQueueItems = $derived((uiState?.queue ?? []).slice(0, queueLimit));
+
+  const parentPathOf = (fullPath: string, name: string): string => {
+    const suffix = ` > ${name}`;
+    if (fullPath.endsWith(suffix)) {
+      return fullPath.slice(0, fullPath.length - suffix.length) || '/';
+    }
+    return fullPath;
+  };
 
   const syncDelayInputs = (state: CrawlerUiState | null) => {
     if (!state) return;
@@ -297,6 +319,7 @@
           </span>
         {/if}
         <span class={`badge ${phaseBadgeClass(uiState?.phase)}`}>
+          <span class="status-dot"></span>
           {#if uiState?.phase === Phase.COOLDOWN && uiState.remainingSec > 0}
             COOLDOWN {uiState.remainingSec}s
           {:else}
@@ -322,12 +345,11 @@
 
   {#if uiState?.activeFolder}
     <section class="card active-card">
-      <div class="card-label">Current Folder</div>
       <div class="active-name" title={uiState.activeFolder.path}>
         {uiState.activeFolder.name}
       </div>
       <div class="active-path" title={uiState.activeFolder.path}>
-        {uiState.activeFolder.path}
+        {parentPathOf(uiState.activeFolder.path, uiState.activeFolder.name)}
       </div>
       {#if uiState.notice}
         <div class="notice">{uiState.notice}</div>
@@ -342,7 +364,8 @@
         disabled={busy || !isDriveConnected}
         onclick={() => sendCommand({ type: 'STOP' })}
       >
-        Pause
+        <HugeIcon name="pause" size={15} />
+        <span>Pause</span>
       </button>
     {:else}
       <button
@@ -350,7 +373,8 @@
         disabled={busy || !isDriveConnected}
         onclick={() => sendCommand({ type: 'START' })}
       >
-        Start Scan
+        <HugeIcon name="play" size={15} />
+        <span>Start Scan</span>
       </button>
     {/if}
 
@@ -360,7 +384,8 @@
         disabled={busy || !isDriveConnected}
         onclick={() => sendCommand({ type: 'SKIP' })}
       >
-        Skip Wait
+        <HugeIcon name="next" size={15} />
+        <span>Skip</span>
       </button>
     {/if}
 
@@ -376,15 +401,31 @@
     <button
       class="btn btn-icon"
       onclick={() => (showSettings = !showSettings)}
-      title="Crawler settings"
+      title="Crawler settings & rescan by URL"
       aria-label="Toggle settings"
     >
-      ⚙
+      <HugeIcon name="settings" size={16} />
     </button>
   </section>
 
   {#if showSettings}
     <section class="card settings-card">
+      <form class="rescan-form" onsubmit={handleRescanSubmit}>
+        <input
+          type="text"
+          placeholder="Paste folder URL or ID to rescan..."
+          bind:value={rescanInput}
+          disabled={!isDriveConnected}
+        />
+        <button
+          type="submit"
+          class="btn btn-sm btn-secondary"
+          disabled={busy || !isDriveConnected || !rescanInput.trim()}
+        >
+          Rescan
+        </button>
+      </form>
+
       <div class="setting-row">
         <span>Strategy</span>
         <div class="segmented">
@@ -474,40 +515,20 @@
     </section>
   {/if}
 
-  <form class="rescan-form" onsubmit={handleRescanSubmit}>
-    <input
-      type="text"
-      placeholder="Paste folder URL or ID to rescan..."
-      bind:value={rescanInput}
-      disabled={!isDriveConnected}
-    />
-    <button
-      type="submit"
-      class="btn btn-sm btn-secondary"
-      disabled={busy || !isDriveConnected || !rescanInput.trim()}
-    >
-      Rescan
-    </button>
-  </form>
-
-  <section class="stats-grid">
-    <div class="stat-box">
-      <span class="stat-val">{uiState?.summary.totalSize ?? '0 B'}</span>
+  <section class="stats-strip" aria-label="Scan summary">
+    <div class="stat-cell">
       <span class="stat-lbl">Unique Size</span>
+      <span class="stat-val">{uiState?.summary.totalSize ?? '0 B'}</span>
     </div>
-    <div class="stat-box">
-      <span class="stat-val">{uiState?.summary.totalUniqueItems ?? 0}</span>
+    <div class="stat-cell">
       <span class="stat-lbl">Unique Files</span>
+      <span class="stat-val">{uiState?.summary.totalUniqueItems ?? 0}</span>
     </div>
-    <div class="stat-box">
+    <div class="stat-cell">
+      <span class="stat-lbl">Scanned</span>
       <span class="stat-val">
-        {uiState?.summary.completedFolders ?? 0}/{uiState?.summary.totalFolders ?? 0}
+        {uiState?.summary.completedFolders ?? 0}<span class="stat-muted">/{uiState?.summary.totalFolders ?? 0}</span>
       </span>
-      <span class="stat-lbl">Folders Done</span>
-    </div>
-    <div class="stat-box">
-      <span class="stat-val">{uiState?.summary.queueSize ?? 0}</span>
-      <span class="stat-lbl">In Queue</span>
     </div>
   </section>
 
@@ -516,19 +537,22 @@
       class={{ active: activeTab === 'folders' }}
       onclick={() => (activeTab = 'folders')}
     >
-      Folders ({uiState?.folders.length ?? 0})
+      <span>Folders</span>
+      <span class="tab-count">{uiState?.folders.length ?? 0}</span>
     </button>
     <button
       class={{ active: activeTab === 'queue' }}
       onclick={() => (activeTab = 'queue')}
     >
-      Queue ({uiState?.queue.length ?? 0})
+      <span>Queue</span>
+      <span class="tab-count">{uiState?.queue.length ?? 0}</span>
     </button>
     <button
       class={{ active: activeTab === 'history' }}
       onclick={() => (activeTab = 'history')}
     >
-      History ({history.length})
+      <span>History</span>
+      <span class="tab-count">{history.length}</span>
     </button>
   </section>
 
@@ -576,13 +600,15 @@
         {#if filteredFolders.length === 0}
           <div class="empty">No folders scanned yet. Click Start Scan on a Drive folder.</div>
         {:else}
-          {#each filteredFolders as folder (folder.id)}
+          {#each visibleListFolders as folder (folder.id)}
             <div class="folder-item">
               <div class="folder-main">
                 <div class="folder-name" title={folder.path}>
                   <a href={folder.url} target="_blank" rel="noreferrer">{folder.name}</a>
                 </div>
-                <div class="folder-path" title={folder.path}>{folder.path}</div>
+                <div class="folder-path" title={folder.path}>
+                  {parentPathOf(folder.path, folder.name)}
+                </div>
               </div>
               <div class="folder-meta">
                 <div class="folder-size" title={`Direct: ${folder.directSize} | Files: ${folder.itemsCount}`}>
@@ -605,13 +631,34 @@
                     disabled={!isDriveConnected}
                     onclick={() => sendCommand({ type: 'RESCAN', urlOrId: folder.id })}
                     title="Rescan this folder"
+                    aria-label="Rescan this folder"
                   >
-                    ↻
+                    <HugeIcon name="refresh" size={14} />
                   </button>
                 </div>
               </div>
             </div>
           {/each}
+          <div class="list-summary">
+            <span>Showing {visibleListFolders.length} of {filteredFolders.length} folders</span>
+            {#if filteredFolders.length > listLimit}
+              <div class="summary-actions">
+                <button
+                  class="btn-link"
+                  onclick={() => (listLimit += LIST_PAGE_SIZE)}
+                >
+                  Show {Math.min(LIST_PAGE_SIZE, filteredFolders.length - listLimit)} more
+                </button>
+                <span class="sep">·</span>
+                <button
+                  class="btn-link"
+                  onclick={() => (listLimit = filteredFolders.length)}
+                >
+                  Show all
+                </button>
+              </div>
+            {/if}
+          </div>
         {/if}
       </div>
     {/if}
@@ -620,14 +667,16 @@
       {#if (uiState?.queue.length ?? 0) === 0}
         <div class="empty">Queue is empty.</div>
       {:else}
-        {#each uiState?.queue ?? [] as item (item.id)}
+        {#each visibleQueueItems as item (item.id)}
           <div class="folder-item">
             <div class="folder-main">
               <div class="folder-name">
                 <span class="rank">#{item.rank}</span>
                 <a href={item.url} target="_blank" rel="noreferrer">{item.name}</a>
               </div>
-              <div class="folder-path" title={item.path}>{item.path}</div>
+              <div class="folder-path" title={item.path}>
+                {parentPathOf(item.path, item.name)}
+              </div>
             </div>
             <div class="queue-actions">
               <button
@@ -635,20 +684,35 @@
                 disabled={busy || !isDriveConnected || item.rank === 1}
                 onclick={() => sendCommand({ type: 'QUEUE_PRIORITIZE', id: item.id })}
                 title="Move to top of queue"
+                aria-label="Move to top of queue"
               >
-                ↑
+                <HugeIcon name="arrow-up" size={14} />
               </button>
               <button
                 class="btn-mini"
                 disabled={busy || !isDriveConnected}
                 onclick={() => sendCommand({ type: 'QUEUE_REMOVE', id: item.id })}
                 title="Remove from queue"
+                aria-label="Remove from queue"
               >
-                ×
+                <HugeIcon name="cancel" size={14} />
               </button>
             </div>
           </div>
         {/each}
+        <div class="list-summary">
+          <span>Showing {visibleQueueItems.length} of {uiState?.queue.length ?? 0} queued</span>
+          {#if (uiState?.queue.length ?? 0) > queueLimit}
+            <div class="summary-actions">
+              <button
+                class="btn-link"
+                onclick={() => (queueLimit += LIST_PAGE_SIZE)}
+              >
+                Show {Math.min(LIST_PAGE_SIZE, (uiState?.queue.length ?? 0) - queueLimit)} more
+              </button>
+            </div>
+          {/if}
+        </div>
       {/if}
     </div>
   {:else}
@@ -670,14 +734,16 @@
         disabled={busy || (uiState?.folders.length ?? 0) === 0}
         onclick={() => handleExport('csv')}
       >
-        Export CSV
+        <HugeIcon name="download" size={15} />
+        <span>Export CSV</span>
       </button>
       <button
         class="btn btn-secondary flex-1"
         disabled={busy || (uiState?.folders.length ?? 0) === 0}
         onclick={() => handleExport('json')}
       >
-        Export JSON
+        <HugeIcon name="download" size={15} />
+        <span>Export JSON</span>
       </button>
     </div>
   </footer>
@@ -685,11 +751,15 @@
 
 <style>
   .panel {
+    container-type: inline-size;
+    container-name: panel;
     display: flex;
     flex-direction: column;
-    gap: 10px;
-    padding: 12px;
+    gap: var(--panel-gap);
+    padding: var(--panel-pad);
     min-height: 100vh;
+    max-width: 100%;
+    overflow-x: hidden;
   }
 
   .header {
@@ -707,33 +777,48 @@
 
   h1 {
     margin: 0;
-    font-size: 15px;
+    font-size: var(--text-md);
+    line-height: var(--leading-tight);
     font-weight: 700;
+    letter-spacing: -0.015em;
   }
 
   .header-badges {
     display: flex;
     align-items: center;
     gap: 6px;
+    flex-shrink: 0;
   }
 
   .account-pill,
   .account-select {
-    font-size: 11px;
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
     font-weight: 600;
-    padding: 2px 7px;
+    padding: 3px 8px;
     border-radius: 999px;
     background: var(--surface);
     border: 1px solid var(--border);
-    color: var(--text-muted);
+    color: var(--text-secondary);
   }
 
   .badge {
-    padding: 2px 8px;
+    font-family: var(--font-mono);
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 8px;
     border-radius: 999px;
-    font-size: 11px;
-    font-weight: 600;
-    letter-spacing: 0.02em;
+    font-size: var(--text-xs);
+    font-weight: 700;
+    letter-spacing: 0.03em;
+  }
+
+  .status-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
   }
 
   .badge-idle {
@@ -742,16 +827,24 @@
     border: 1px solid var(--border);
   }
   .badge-scanning {
-    background: rgba(26, 115, 232, 0.14);
+    background: var(--primary-soft);
     color: var(--primary);
   }
+  .badge-scanning .status-dot {
+    animation: pulse 1.4s ease-in-out infinite;
+  }
   .badge-cooldown {
-    background: rgba(217, 119, 6, 0.15);
+    background: var(--warning-soft);
     color: var(--warning);
   }
   .badge-done {
-    background: rgba(30, 142, 62, 0.15);
+    background: var(--success-soft);
     color: var(--success);
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.35; }
   }
 
   .connect-banner,
@@ -760,19 +853,20 @@
     align-items: center;
     justify-content: space-between;
     gap: 8px;
-    padding: 8px 10px;
-    border-radius: var(--radius);
+    padding: 7px 10px;
+    border-radius: var(--radius-sm);
     font-size: 12px;
   }
 
   .connect-banner {
-    background: rgba(217, 119, 6, 0.12);
-    border: 1px solid rgba(217, 119, 6, 0.3);
+    background: var(--warning-soft);
+    border: 1px solid rgba(245, 158, 11, 0.25);
+    color: var(--text);
   }
 
   .error-banner {
-    background: rgba(220, 38, 38, 0.12);
-    border: 1px solid rgba(220, 38, 38, 0.3);
+    background: var(--danger-soft);
+    border: 1px solid rgba(239, 68, 68, 0.28);
     color: var(--danger);
   }
 
@@ -780,18 +874,22 @@
     background: var(--surface);
     border: 1px solid var(--border);
     border-radius: var(--radius);
-    padding: 10px;
+    padding: 10px 12px;
+    box-shadow: var(--shadow-sm);
   }
 
   .card-label {
-    font-size: 11px;
+    font-size: 10px;
+    font-weight: 600;
     color: var(--text-muted);
     text-transform: uppercase;
-    letter-spacing: 0.04em;
-    margin-bottom: 2px;
+    letter-spacing: 0.06em;
+    margin-bottom: 3px;
   }
 
   .active-name {
+    font-size: var(--text-base);
+    line-height: var(--leading-tight);
     font-weight: 600;
     white-space: nowrap;
     overflow: hidden;
@@ -799,17 +897,20 @@
   }
 
   .active-path {
-    font-size: 11px;
+    font-size: var(--text-xs);
     color: var(--text-muted);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+    margin-top: 2px;
   }
 
   .notice {
     margin-top: 6px;
-    font-size: 11px;
-    color: var(--primary);
+    padding-top: 6px;
+    border-top: 1px solid var(--border);
+    font-size: var(--text-xs);
+    color: var(--text-secondary);
   }
 
   .controls {
@@ -822,22 +923,29 @@
   }
 
   .btn {
+    height: 34px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
     border: 1px solid transparent;
-    border-radius: 6px;
-    padding: 7px 10px;
+    border-radius: var(--radius-sm);
+    padding: 0 12px;
+    font-size: var(--text-sm);
     font-weight: 600;
     cursor: pointer;
-    transition: opacity 0.15s, background 0.15s;
+    transition: background 0.15s, border-color 0.15s, opacity 0.15s;
   }
 
   .btn:disabled {
-    opacity: 0.5;
+    opacity: 0.45;
     cursor: not-allowed;
   }
 
   .btn-sm {
-    padding: 4px 8px;
-    font-size: 12px;
+    height: 30px;
+    padding: 0 10px;
+    font-size: var(--text-sm);
   }
 
   .btn-primary {
@@ -855,22 +963,30 @@
 
   .btn-secondary {
     background: var(--surface);
-    border-color: var(--border);
+    border-color: var(--border-strong);
+    color: var(--text-secondary);
   }
   .btn-secondary:hover:not(:disabled) {
-    background: var(--surface-alt);
+    background: var(--surface-hover);
+    color: var(--text);
   }
 
   .btn-icon {
+    width: 34px;
+    padding: 0;
     background: var(--surface);
-    border-color: var(--border);
-    padding: 7px 10px;
+    border-color: var(--border-strong);
+    color: var(--text-secondary);
+  }
+  .btn-icon:hover:not(:disabled) {
+    background: var(--surface-hover);
+    color: var(--text);
   }
 
   .settings-card {
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    gap: 10px;
   }
 
   .setting-row {
@@ -878,24 +994,33 @@
     align-items: center;
     justify-content: space-between;
     gap: 8px;
+    font-size: 12px;
   }
 
   .segmented {
     display: inline-flex;
+    flex-shrink: 0;
+    background: var(--surface-alt);
     border: 1px solid var(--border);
-    border-radius: 6px;
-    overflow: hidden;
+    border-radius: var(--radius-sm);
+    padding: 2px;
+    gap: 2px;
   }
   .segmented button {
     border: none;
-    background: var(--surface);
-    padding: 3px 10px;
-    font-size: 12px;
+    background: transparent;
+    padding: 3px 8px;
+    border-radius: 4px;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text-muted);
     cursor: pointer;
+    transition: background 0.15s, color 0.15s;
   }
   .segmented button.active {
-    background: var(--primary);
-    color: #fff;
+    background: var(--surface-elevated);
+    color: var(--text);
+    box-shadow: var(--shadow-sm);
   }
 
   .checkbox-label {
@@ -903,27 +1028,34 @@
     align-items: center;
     gap: 6px;
     font-size: 12px;
+    color: var(--text-secondary);
     cursor: pointer;
+  }
+  .checkbox-label input {
+    accent-color: var(--primary);
   }
 
   .setting-grid {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
-    gap: 6px;
+    gap: 8px;
   }
   .setting-grid label {
     display: flex;
     flex-direction: column;
-    gap: 3px;
+    gap: 4px;
     font-size: 11px;
     color: var(--text-muted);
   }
   .setting-grid input {
     width: 100%;
-    padding: 4px 6px;
-    border: 1px solid var(--border);
-    border-radius: 4px;
+    height: 28px;
+    padding: 0 8px;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-sm);
     background: var(--bg);
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
   }
 
   .rescan-form {
@@ -931,88 +1063,184 @@
     gap: 6px;
   }
   .rescan-form input {
+    font-family: var(--font-mono);
     flex: 1;
-    padding: 6px 8px;
+    min-width: 0;
+    height: 30px;
+    padding: 0 10px;
     border: 1px solid var(--border);
-    border-radius: 6px;
-    background: var(--surface);
-    font-size: 12px;
+    border-radius: var(--radius-sm);
+    background: var(--bg);
+    font-size: 11px;
+  }
+  .rescan-form input::placeholder {
+    font-family: var(--font-sans);
+    color: var(--text-muted);
+  }
+  .rescan-form .btn-sm {
+    height: 30px;
   }
 
-  .stats-grid {
+  .stats-strip {
     display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    gap: 6px;
-  }
-
-  .stat-box {
+    grid-template-columns: repeat(3, 1fr);
     background: var(--surface);
     border: 1px solid var(--border);
-    border-radius: var(--radius);
-    padding: 8px 10px;
+    border-radius: var(--radius-sm);
+    overflow: hidden;
+  }
+
+  .stat-cell {
+    padding: 7px 10px;
     display: flex;
     flex-direction: column;
+    gap: 1px;
+    border-right: 1px solid var(--border);
   }
-  .stat-val {
-    font-size: 14px;
-    font-weight: 700;
+  .stat-cell:last-child {
+    border-right: none;
   }
   .stat-lbl {
-    font-size: 11px;
+    font-size: var(--text-xs);
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    color: var(--text-muted);
+  }
+  .stat-val {
+    font-size: var(--text-md);
+    line-height: var(--leading-tight);
+    font-weight: 700;
+    letter-spacing: -0.015em;
+    font-variant-numeric: tabular-nums;
+  }
+  .stat-muted {
+    font-weight: 500;
     color: var(--text-muted);
   }
 
   .tabs-bar {
     display: flex;
-    border-bottom: 1px solid var(--border);
-    gap: 4px;
+    background: var(--surface-alt);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 3px;
+    gap: 3px;
   }
   .tabs-bar button {
-    background: none;
+    flex: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    background: transparent;
     border: none;
-    border-bottom: 2px solid transparent;
-    padding: 6px 10px;
+    border-radius: 4px;
+    padding: 6px;
     cursor: pointer;
     color: var(--text-muted);
+    font-size: var(--text-sm);
     font-weight: 600;
+    transition: background 0.15s, color 0.15s;
+  }
+  .tabs-bar button:hover {
+    color: var(--text);
   }
   .tabs-bar button.active {
+    background: var(--surface-elevated);
+    color: var(--text);
+    box-shadow: var(--shadow-sm);
+  }
+  .tab-count {
+    font-size: var(--text-xs);
+    font-weight: 600;
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: var(--bg);
+    color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
+  }
+  .tabs-bar button.active .tab-count {
+    background: var(--primary-soft);
     color: var(--primary);
-    border-bottom-color: var(--primary);
   }
 
   .toolbar {
     display: flex;
+    align-items: center;
     gap: 6px;
+    min-width: 0;
   }
   .toolbar input {
     flex: 1;
-    padding: 5px 8px;
+    min-width: 0;
+    height: 30px;
+    padding: 0 9px;
     border: 1px solid var(--border);
-    border-radius: 6px;
+    border-radius: var(--radius-sm);
     background: var(--surface);
     font-size: 12px;
   }
   .toolbar select {
-    padding: 5px 6px;
+    flex-shrink: 0;
+    height: 30px;
+    padding: 0 6px;
     border: 1px solid var(--border);
-    border-radius: 6px;
+    border-radius: var(--radius-sm);
     background: var(--surface);
-    font-size: 12px;
+    font-size: 11px;
+    color: var(--text-secondary);
+  }
+  .toolbar .segmented {
+    height: 30px;
+    align-items: center;
   }
 
   .list-container {
     flex: 1;
-    min-height: 160px;
-    max-height: 360px;
+    min-height: 200px;
+    max-height: clamp(280px, 48vh, 520px);
     overflow-y: auto;
     border: 1px solid var(--border);
     border-radius: var(--radius);
     background: var(--surface);
   }
 
+  .list-summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 10px;
+    font-size: 11px;
+    color: var(--text-muted);
+    background: var(--surface-alt);
+    border-top: 1px solid var(--border);
+  }
+
+  .summary-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .btn-link {
+    background: none;
+    border: none;
+    padding: 0;
+    color: var(--primary);
+    font-size: 11px;
+    cursor: pointer;
+  }
+  .btn-link:hover {
+    text-decoration: underline;
+  }
+
+  .sep {
+    color: var(--border-strong);
+  }
+
   .empty {
-    padding: 20px 12px;
+    padding: 28px 14px;
     text-align: center;
     color: var(--text-muted);
     font-size: 12px;
@@ -1025,6 +1253,10 @@
     gap: 8px;
     padding: 8px 10px;
     border-bottom: 1px solid var(--border);
+    transition: background 0.12s;
+  }
+  .folder-item:hover {
+    background: var(--surface-hover);
   }
   .folder-item:last-child {
     border-bottom: none;
@@ -1036,6 +1268,8 @@
   }
   .folder-name {
     font-weight: 600;
+    font-size: var(--text-base);
+    line-height: var(--leading-tight);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -1049,23 +1283,25 @@
     color: var(--primary);
   }
   .folder-path {
-    font-size: 11px;
+    font-size: var(--text-xs);
     color: var(--text-muted);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+    margin-top: 2px;
   }
 
   .folder-meta {
     display: flex;
     flex-direction: column;
     align-items: flex-end;
-    gap: 3px;
+    gap: 4px;
     flex-shrink: 0;
   }
   .folder-size {
     font-weight: 700;
-    font-size: 12px;
+    font-size: var(--text-sm);
+    font-variant-numeric: tabular-nums;
   }
   .folder-actions {
     display: flex;
@@ -1074,34 +1310,43 @@
   }
 
   .status-pill {
-    font-size: 10px;
-    padding: 1px 6px;
+    font-size: var(--text-xs);
+    font-weight: 600;
+    padding: 1px 7px;
     border-radius: 999px;
     background: var(--surface-alt);
     color: var(--text-muted);
   }
   .status-pill.done {
-    background: rgba(30, 142, 62, 0.14);
+    background: var(--success-soft);
     color: var(--success);
   }
   .status-pill.scanning {
-    background: rgba(26, 115, 232, 0.14);
+    background: var(--primary-soft);
     color: var(--primary);
   }
 
   .btn-mini {
+    width: 24px;
+    height: 24px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     border: 1px solid var(--border);
     background: var(--bg);
-    border-radius: 4px;
-    padding: 1px 5px;
-    font-size: 11px;
+    border-radius: var(--radius-sm);
+    padding: 0;
+    font-size: var(--text-xs);
     cursor: pointer;
+    color: var(--text-secondary);
   }
   .btn-mini:hover:not(:disabled) {
     background: var(--surface-alt);
+    color: var(--text);
   }
 
   .rank {
+    font-family: var(--font-mono);
     color: var(--text-muted);
     margin-right: 4px;
     font-size: 11px;
@@ -1117,8 +1362,9 @@
   .footer-wrap {
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    gap: 8px;
     padding-top: 4px;
+    border-top: 1px solid var(--border);
   }
 
   .export-option {
@@ -1129,5 +1375,28 @@
   .footer {
     display: flex;
     gap: 8px;
+  }
+
+  @container panel (width <= 340px) {
+    .toolbar {
+      flex-wrap: wrap;
+    }
+    .toolbar input {
+      flex-basis: 100%;
+    }
+    .setting-grid {
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
+
+  @container panel (width >= 480px) {
+    .folder-meta {
+      flex-direction: row;
+      align-items: center;
+      gap: 10px;
+    }
+    .stat-cell {
+      padding: 10px 14px;
+    }
   }
 </style>
