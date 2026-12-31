@@ -520,7 +520,8 @@
   }
 
   .list-container {
-    max-height: clamp(260px, 44vh, 480px);
+    flex: 1;
+    min-height: 120px;
     overflow-y: auto;
     overscroll-behavior: contain;
     scrollbar-gutter: stable;
