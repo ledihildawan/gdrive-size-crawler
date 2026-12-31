@@ -34,23 +34,26 @@ jobs:
       - name: Build & Package Chrome MV3
         run: pnpm zip
 
-      - name: Extract changelog for tag
-        id: changelog
+      - name: Build release notes
+        id: notes
         run: |
           TAG="${GITHUB_REF_NAME}"
           VERSION="${TAG#v}"
-          BODY=$(awk -v ver="$VERSION" '
+          CHANGELOG_BODY=$(awk -v ver="$VERSION" '
             $0 ~ "^## (\\[)?" ver "(\\]|$| )" { found=1; next }
             found && $0 ~ "^## " { exit }
             found { print }
-          ' CHANGELOG.md)
+          ' CHANGELOG.md | sed -e '/./,$!d' -e :a -e '/^\n*$/{$d;N;ba' -e '}')
+
           {
             echo "body<<EOF"
-            if [ -n "$BODY" ]; then
-              echo "$BODY"
-            else
-              echo "Release $TAG"
+            if [ -n "$CHANGELOG_BODY" ]; then
+              echo "$CHANGELOG_BODY"
+              echo ""
             fi
+            echo "### Installation"
+            echo "1. Download \`gdrive-size-crawler-${VERSION}-chrome.zip\` from **Assets** below and extract it."
+            echo "2. Open \`chrome://extensions\`, enable **Developer mode**, click **Load unpacked**, and select the extracted folder."
             echo "EOF"
           } >> "$GITHUB_OUTPUT"
 
@@ -58,7 +61,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           name: ${{ github.ref_name }}
-          body: ${{ steps.changelog.outputs.body }}
+          body: ${{ steps.notes.outputs.body }}
           generate_release_notes: true
           draft: false
           prerelease: ${{ contains(github.ref_name, '-') }}
