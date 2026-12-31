@@ -517,7 +517,7 @@
   }
 
   .list-container {
-    max-height: 320px;
+    max-height: clamp(260px, 44vh, 480px);
     overflow-y: auto;
     border: 1px solid var(--border);
     border-radius: var(--radius);
@@ -579,5 +579,22 @@
   .snap-actions {
     display: flex;
     gap: 4px;
+  }
+
+  @container panel (max-width: 340px) {
+    .snapshot-bar {
+      flex-wrap: wrap;
+    }
+    .snapshot-bar input {
+      flex-basis: 100%;
+    }
+  }
+
+  @container panel (min-width: 480px) {
+    .snap-right {
+      flex-direction: row;
+      align-items: center;
+      gap: 10px;
+    }
   }
 </style>

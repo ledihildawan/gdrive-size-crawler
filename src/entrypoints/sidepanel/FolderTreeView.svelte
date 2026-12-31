@@ -253,7 +253,7 @@
   .list-container {
     flex: 1;
     min-height: 200px;
-    max-height: 440px;
+    max-height: clamp(280px, 48vh, 520px);
     overflow-y: auto;
     border: 1px solid var(--border);
     border-radius: var(--radius);
@@ -409,5 +409,13 @@
   .btn-mini:disabled {
     opacity: 0.45;
     cursor: not-allowed;
+  }
+
+  @container panel (min-width: 480px) {
+    .folder-meta {
+      flex-direction: row;
+      align-items: center;
+      gap: 10px;
+    }
   }
 </style>

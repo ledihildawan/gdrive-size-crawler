@@ -751,10 +751,12 @@
 
 <style>
   .panel {
+    container-type: inline-size;
+    container-name: panel;
     display: flex;
     flex-direction: column;
-    gap: 10px;
-    padding: 12px;
+    gap: var(--panel-gap);
+    padding: var(--panel-pad);
     min-height: 100vh;
     max-width: 100%;
     overflow-x: hidden;
@@ -1196,7 +1198,7 @@
   .list-container {
     flex: 1;
     min-height: 200px;
-    max-height: 440px;
+    max-height: clamp(280px, 48vh, 520px);
     overflow-y: auto;
     border: 1px solid var(--border);
     border-radius: var(--radius);
@@ -1373,5 +1375,28 @@
   .footer {
     display: flex;
     gap: 8px;
+  }
+
+  @container panel (max-width: 340px) {
+    .toolbar {
+      flex-wrap: wrap;
+    }
+    .toolbar input {
+      flex-basis: 100%;
+    }
+    .setting-grid {
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
+
+  @container panel (min-width: 480px) {
+    .folder-meta {
+      flex-direction: row;
+      align-items: center;
+      gap: 10px;
+    }
+    .stat-cell {
+      padding: 10px 14px;
+    }
   }
 </style>
