@@ -79,8 +79,10 @@ export default defineBackground(() => {
   const prevRunningByAccount = new Map<string, boolean>();
 
   void Storage.getKnownAccounts().then(async (accounts) => {
-    for (const acc of accounts) {
-      const initial = await Storage.loadUiState(acc);
+    const states = await Promise.all(
+      accounts.map(async (acc) => [acc, await Storage.loadUiState(acc)] as const),
+    );
+    for (const [acc, initial] of states) {
       prevRunningByAccount.set(acc, Boolean(initial?.running));
       if (acc === 'u0') void updateBadge(initial);
     }

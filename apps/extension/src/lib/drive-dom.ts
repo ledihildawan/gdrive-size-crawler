@@ -20,6 +20,14 @@ export interface ScannedFile {
 
 let cachedScroller: Element | null = null;
 
+const isScrollable = (el: Element): boolean => {
+  const s = window.getComputedStyle(el);
+  return (
+    (s.overflowY === 'auto' || s.overflowY === 'scroll') &&
+    el.scrollHeight > el.clientHeight
+  );
+};
+
 const getBasePath = (): string => {
   const clean = window.location.href.split(/[?#]/)[0] ?? '';
   const match = clean.match(/^(https:\/\/drive\.google\.com\/drive\/u\/\d+)/i);
@@ -202,17 +210,9 @@ export const DriveDOM = {
     const main = document.querySelector('[role="main"]');
     if (!main) return null;
 
-    const scrollable = (el: Element) => {
-      const s = window.getComputedStyle(el);
-      return (
-        (s.overflowY === 'auto' || s.overflowY === 'scroll') &&
-        el.scrollHeight > el.clientHeight
-      );
-    };
-
-    cachedScroller = scrollable(main)
+    cachedScroller = isScrollable(main)
       ? main
-      : Array.from(main.querySelectorAll('*')).find(scrollable) || null;
+      : Array.from(main.querySelectorAll('*')).find(isScrollable) || null;
 
     return cachedScroller;
   },

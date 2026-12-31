@@ -127,7 +127,7 @@ export class FolderTree {
       cursor = cursor.parentId ? this.#nodes.get(cursor.parentId) ?? null : null;
     }
 
-    return `/ > ${chain.reverse().join(' > ')}`;
+    return `/ > ${chain.toReversed().join(' > ')}`;
   }
 
   childrenOf(id: string): string[] {

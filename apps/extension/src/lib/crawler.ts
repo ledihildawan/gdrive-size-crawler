@@ -207,7 +207,7 @@ export class DriveCrawler {
         subtreeBytes: totals.get(node.id) ?? node.bytesTotal,
         pos: positions.get(node.id) ?? null,
       }))
-      .sort((a, b) => a.path.localeCompare(b.path));
+      .toSorted((a, b) => a.path.localeCompare(b.path));
   }
 
   getUiState(): CrawlerUiState {
@@ -249,7 +249,7 @@ export class DriveCrawler {
 
     const orderedQueueIds =
       this.#strategy === Strategy.DFS
-        ? this.#queue.toArray().reverse()
+        ? this.#queue.toArray().toReversed()
         : this.#queue.toArray();
 
     const queue: UiQueueItem[] = orderedQueueIds.map((id, idx) => {

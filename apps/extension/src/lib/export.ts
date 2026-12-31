@@ -92,7 +92,7 @@ export const buildExportPayload = ({
       path: tree.resolvePath(node.id),
       subtreeBytes: totals.get(node.id) ?? node.bytesTotal,
     }))
-    .sort((a, b) => a.path.localeCompare(b.path));
+    .toSorted((a, b) => a.path.localeCompare(b.path));
 
   const folders: ExportFolderRecord[] = entries.map(
     ({ node, path, subtreeBytes }) => ({
@@ -303,7 +303,7 @@ export const compareSnapshots = (
     }
   }
 
-  return diffs.sort((a, b) => Math.abs(b.deltaBytes) - Math.abs(a.deltaBytes));
+  return diffs.toSorted((a, b) => Math.abs(b.deltaBytes) - Math.abs(a.deltaBytes));
 };
 
 export const formatDeltaBytes = (deltaBytes: number): string => {

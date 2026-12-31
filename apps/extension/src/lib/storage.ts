@@ -52,9 +52,15 @@ const migrateLegacyKeys = async (): Promise<void> => {
         const targetKey = keyFor(HISTORY_KEY, DEFAULT_ACCOUNT_KEY);
         const existing = await browser.storage.local.get(targetKey);
         if (!existing[targetKey] && Array.isArray(legacy[HISTORY_KEY])) {
-          updates[targetKey] = (legacy[HISTORY_KEY] as ScanSnapshot[]).map(
-            (s) => ({ ...s, accountKey: s.accountKey || DEFAULT_ACCOUNT_KEY }),
-          );
+          const migrated: ScanSnapshot[] = [];
+          for (const snap of legacy[HISTORY_KEY] as ScanSnapshot[]) {
+            migrated.push(
+              Object.assign({}, snap, {
+                accountKey: snap.accountKey || DEFAULT_ACCOUNT_KEY,
+              }),
+            );
+          }
+          updates[targetKey] = migrated;
         }
         toRemove.push(HISTORY_KEY);
       }
@@ -91,7 +97,7 @@ export const Storage = {
     const key = accountKey || DEFAULT_ACCOUNT_KEY;
     const existing = await Storage.getKnownAccounts();
     if (existing.includes(key)) return existing;
-    const next = [...existing, key].sort();
+    const next = [...existing, key].toSorted();
     await browser.storage.local.set({ [KNOWN_ACCOUNTS_KEY]: next });
     return next;
   },

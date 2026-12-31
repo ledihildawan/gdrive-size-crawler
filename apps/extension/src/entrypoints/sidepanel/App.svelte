@@ -114,7 +114,7 @@
         const tabAcc = extractAccountKey(tab.url);
         selectedAccountKey = tabAcc;
         if (!knownAccounts.includes(tabAcc)) {
-          knownAccounts = [...knownAccounts, tabAcc].sort();
+          knownAccounts = [...knownAccounts, tabAcc].toSorted();
         }
         const res = (await browser.tabs.sendMessage(tab.id, {
           type: 'GET_STATE',
