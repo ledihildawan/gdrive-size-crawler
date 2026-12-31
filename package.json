@@ -10,14 +10,16 @@
     "build": "turbo run build",
     "zip": "turbo run zip",
     "check": "turbo run check",
-    "lint": "oxlint .",
-    "lint:fix": "oxlint --fix .",
+    "lint": "oxlint . && pnpm lint:md",
+    "lint:md": "markdownlint-cli2",
+    "lint:fix": "oxlint --fix . && markdownlint-cli2 --fix",
     "changeset": "changeset",
     "version-packages": "changeset version",
     "release:tag": "changeset tag"
   },
   "devDependencies": {
     "@changesets/cli": "^3.2.0",
+    "markdownlint-cli2": "^0.25.0",
     "oxlint": "^1.100.0",
     "turbo": "^2.11.19"
   }
