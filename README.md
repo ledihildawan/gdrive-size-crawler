@@ -73,9 +73,11 @@ pnpm changeset      # Create a changeset entry for user-facing changes
 This repository uses **Changesets** (`@changesets/cli`), **Semantic Versioning**, and tag-based **GitHub Releases**:
 
 1. **Record changes during development:**
+
    ```bash
    pnpm changeset
    ```
+
    Select `patch` / `minor` / `major`, write a concise summary of your change, and commit the generated `.changeset/*.md` file with your code.
 
 2. **Automatic Version PR:**
@@ -84,11 +86,13 @@ This repository uses **Changesets** (`@changesets/cli`), **Semantic Versioning**
 
 3. **Publish a Release (only when ready):**
    - Merge the `chore(release): version packages` PR, pull `main`, then create and push an annotated version tag:
+
      ```bash
      git pull origin main
      git tag -a vX.Y.Z -m "Release vX.Y.Z"
      git push origin vX.Y.Z
      ```
+
    - Pushing a `v*.*.*` tag triggers [`.github/workflows/release.yml`](.github/workflows/release.yml), which verifies the tag version, runs `pnpm lint`, `pnpm check`, and `pnpm zip`, extracts the matching release notes from `CHANGELOG.md`, and publishes a GitHub Release with the `.zip` artifact attached.
 
 ## Support
