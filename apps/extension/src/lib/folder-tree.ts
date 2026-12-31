@@ -207,7 +207,10 @@ export class FolderTree {
       status: n.status,
       source: n.source,
       scope: n.scope,
-      items: includeItems ? Array.from(n.items.entries()) : [],
+      items:
+        includeItems || n.status !== NodeStatus.DONE
+          ? Array.from(n.items.entries())
+          : [],
       itemCount: Math.max(n.itemCount, n.items.size),
       bytesTotal: n.bytesTotal,
     }));

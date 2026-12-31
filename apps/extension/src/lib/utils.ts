@@ -39,6 +39,8 @@ export const extractFolderId = (input: string): string | null => {
     const url = new URL(trimmed.startsWith('http') ? trimmed : `https://${trimmed}`);
     const match = url.pathname.match(/\/folders\/([a-zA-Z0-9_-]+)/);
     if (match?.[1]) return match[1];
+    if (url.pathname.includes('/shared-with-me')) return 'shared-with-me';
+    if (url.pathname.includes('/shared-drives')) return 'shared-drives';
     if (url.pathname.includes('/my-drive')) return 'root';
   } catch {
     // not a URL

@@ -390,32 +390,35 @@ export class DriveCrawler {
       }
     }
 
-    const { folders, files } = DriveDOM.scanRows();
     let addedFolders = 0;
 
-    for (const folder of folders) {
-      if (
-        this.#enqueue(
-          folder.id,
-          folder.name,
-          folderId,
-          `${domPath} > ${folder.name}`,
-          node.scope,
-        )
-      ) {
-        addedFolders++;
-        this.#dirty = true;
-      }
-    }
+    if (node.status !== NodeStatus.DONE && !this.#visitedIds.has(folderId)) {
+      const { folders, files } = DriveDOM.scanRows();
 
-    for (const file of files) {
-      if (this.#tree.recordFile(folderId, file.id, file.bytes)) {
-        this.#dirty = true;
+      for (const folder of folders) {
+        if (
+          this.#enqueue(
+            folder.id,
+            folder.name,
+            folderId,
+            `${domPath} > ${folder.name}`,
+            node.scope,
+          )
+        ) {
+          addedFolders++;
+          this.#dirty = true;
+        }
       }
-      if (!this.#globalItems.has(file.id)) {
-        this.#globalItems.add(file.id);
-        this.#globalBytes += file.bytes;
-        this.#dirty = true;
+
+      for (const file of files) {
+        if (this.#tree.recordFile(folderId, file.id, file.bytes)) {
+          this.#dirty = true;
+        }
+        if (!this.#globalItems.has(file.id)) {
+          this.#globalItems.add(file.id);
+          this.#globalBytes += file.bytes;
+          this.#dirty = true;
+        }
       }
     }
 
@@ -654,9 +657,23 @@ export class DriveCrawler {
     this.#lastNotice = `Queued for rescan: ${id}`;
 
     if (this.#phase === Phase.IDLE || this.#phase === Phase.HALTED) {
-      this.#phase = Phase.COOLDOWN;
-      this.#nextFolderId = id;
-      this.#transitionAt = Date.now();
+      const { id: currentId } = DriveDOM.parseLocation();
+      this.#queue.remove(id);
+      this.#lastFolderId = '';
+      this.#nextFolderId = null;
+      this.#transitionAt = 0;
+
+      if (currentId !== id) {
+        this.#phase = Phase.SCANNING;
+        this.#waitUntil = Date.now() + DEFAULTS.POST_NAVIGATE_MS;
+        this.#lastNotice = `Opening: ${node?.name || id}`;
+        DriveDOM.navigate(id);
+      } else {
+        this.#autoScroll = true;
+        this.#phase = Phase.SCANNING;
+        if (node) node.status = NodeStatus.SCANNING;
+      }
+
       if (!this.#timer) {
         this.start();
         return true;
