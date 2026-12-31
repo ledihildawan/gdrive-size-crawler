@@ -74,6 +74,8 @@ jobs:
             exit 1
           fi
 
+          PREV_TAG=$(git describe --tags --abbrev=0 "${TAG}^" 2>/dev/null || true)
+
           {
             echo "body<<EOF"
             if [ -n "$CHANGELOG_BODY" ]; then
@@ -83,6 +85,10 @@ jobs:
             echo "### Installation"
             echo "1. Download \`gdrive-size-crawler-${VERSION}-chrome.zip\` from **Assets** below and extract it."
             echo "2. Open \`chrome://extensions\`, enable **Developer mode**, click **Load unpacked**, and select the extracted folder."
+            if [ -n "$PREV_TAG" ]; then
+              echo ""
+              echo "**Full Changelog**: https://github.com/${{ github.repository }}/compare/${PREV_TAG}...${TAG}"
+            fi
             echo "EOF"
           } >> "$GITHUB_OUTPUT"
 
@@ -91,7 +97,7 @@ jobs:
         with:
           name: ${{ github.ref_name }}
           body: ${{ steps.notes.outputs.body }}
-          generate_release_notes: true
+          generate_release_notes: false
           draft: false
           prerelease: ${{ contains(github.ref_name, '-') }}
           files: apps/extension/.output/*.zip
