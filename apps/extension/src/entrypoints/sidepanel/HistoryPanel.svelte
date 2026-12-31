@@ -427,6 +427,8 @@
   .diff-list {
     max-height: 180px;
     overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-gutter: stable;
     border-top: 1px solid var(--border);
     padding-top: 4px;
   }
@@ -519,6 +521,8 @@
   .list-container {
     max-height: clamp(260px, 44vh, 480px);
     overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-gutter: stable;
     border: 1px solid var(--border);
     border-radius: var(--radius);
     background: var(--surface);
@@ -528,7 +532,8 @@
     padding: 16px 10px;
     text-align: center;
     color: var(--text-muted);
-    font-size: 12px;
+    font-size: var(--text-sm);
+    text-wrap: pretty;
   }
 
   .snap-item {

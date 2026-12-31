@@ -107,9 +107,16 @@ select {
 
 input:focus-visible,
 select:focus-visible,
-button:focus-visible {
-  outline: none;
-  box-shadow: 0 0 0 2px var(--focus-ring);
+button:focus-visible,
+a:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 1px;
+}
+
+h1,
+h2,
+h3 {
+  text-wrap: balance;
 }
 
 ::-webkit-scrollbar {
@@ -223,5 +230,67 @@ button:focus-visible {
     margin-left: auto;
     color: var(--primary);
     font-size: var(--text-xs);
+  }
+}
+
+/* Native Top-Layer <dialog> with smooth entry/exit */
+dialog.confirm-dialog {
+  margin: auto;
+  padding: var(--space-4);
+  width: min(320px, calc(100vw - 24px));
+  background: var(--surface-elevated);
+  color: var(--text);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-popover);
+  opacity: 0;
+  transform: translateY(6px) scale(0.98);
+  transition:
+    opacity 0.16s ease,
+    transform 0.16s ease,
+    overlay 0.16s allow-discrete,
+    display 0.16s allow-discrete;
+}
+
+dialog.confirm-dialog[open] {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+
+@starting-style {
+  dialog.confirm-dialog[open] {
+    opacity: 0;
+    transform: translateY(6px) scale(0.98);
+  }
+}
+
+dialog.confirm-dialog::backdrop {
+  background: rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(2px);
+  opacity: 0;
+  transition:
+    opacity 0.16s ease,
+    overlay 0.16s allow-discrete,
+    display 0.16s allow-discrete;
+}
+
+dialog.confirm-dialog[open]::backdrop {
+  opacity: 1;
+}
+
+@starting-style {
+  dialog.confirm-dialog[open]::backdrop {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }

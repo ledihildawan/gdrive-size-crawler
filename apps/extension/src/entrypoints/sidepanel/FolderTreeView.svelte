@@ -148,6 +148,7 @@
             class="chevron"
             onclick={() => toggleExpand(row.folder.id)}
             aria-label={row.expanded ? 'Collapse folder' : 'Expand folder'}
+            aria-expanded={row.expanded}
           >
             <HugeIcon
               name={row.expanded ? 'chevron-down' : 'chevron-right'}
@@ -255,6 +256,8 @@
     min-height: 200px;
     max-height: clamp(280px, 48vh, 520px);
     overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-gutter: stable;
     border: 1px solid var(--border);
     border-radius: var(--radius);
     background: var(--surface);
@@ -282,7 +285,8 @@
     padding: 28px 14px;
     text-align: center;
     color: var(--text-muted);
-    font-size: 12px;
+    font-size: var(--text-sm);
+    text-wrap: pretty;
   }
 
   .tree-item {

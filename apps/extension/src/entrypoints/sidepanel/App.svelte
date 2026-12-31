@@ -47,6 +47,7 @@
   let rescanInput = $state<string>('');
   let showSettings = $state<boolean>(false);
   let includeAncestors = $state<boolean>(false);
+  let resetDialog = $state<HTMLDialogElement | null>(null);
 
   $effect(() => {
     void searchQuery;
@@ -239,6 +240,11 @@
     await browser.tabs.create({ url: 'https://drive.google.com/drive/my-drive' });
   };
 
+  const confirmReset = async () => {
+    resetDialog?.close();
+    await sendCommand({ type: 'RESET' });
+  };
+
   $effect(() => {
     void Storage.getNotificationsEnabled().then((enabled) => {
       notificationsEnabled = enabled;
@@ -339,7 +345,7 @@
     {/if}
 
     {#if errorMsg}
-      <div class="error-banner">{errorMsg}</div>
+      <div class="error-banner" role="alert">{errorMsg}</div>
     {/if}
   </header>
 
@@ -352,7 +358,7 @@
         {parentPathOf(uiState.activeFolder.path, uiState.activeFolder.name)}
       </div>
       {#if uiState.notice}
-        <div class="notice">{uiState.notice}</div>
+        <div class="notice" aria-live="polite">{uiState.notice}</div>
       {/if}
     </section>
   {/if}
@@ -392,7 +398,7 @@
     <button
       class="btn btn-secondary"
       disabled={busy || !isDriveConnected}
-      onclick={() => sendCommand({ type: 'RESET' })}
+      onclick={() => resetDialog?.showModal()}
       title="Clear all saved progress"
     >
       Reset
@@ -403,6 +409,7 @@
       onclick={() => (showSettings = !showSettings)}
       title="Crawler settings & rescan by URL"
       aria-label="Toggle settings"
+      aria-expanded={showSettings}
     >
       <HugeIcon name="settings" size={16} />
     </button>
@@ -549,8 +556,10 @@
     </div>
   </section>
 
-  <section class="tabs-bar">
+  <div class="tabs-bar" role="tablist" aria-label="Crawler views">
     <button
+      role="tab"
+      aria-selected={activeTab === 'folders'}
       class={{ active: activeTab === 'folders' }}
       onclick={() => (activeTab = 'folders')}
     >
@@ -558,6 +567,8 @@
       <span class="tab-count">{uiState?.folders.length ?? 0}</span>
     </button>
     <button
+      role="tab"
+      aria-selected={activeTab === 'queue'}
       class={{ active: activeTab === 'queue' }}
       onclick={() => (activeTab = 'queue')}
     >
@@ -565,13 +576,15 @@
       <span class="tab-count">{uiState?.queue.length ?? 0}</span>
     </button>
     <button
+      role="tab"
+      aria-selected={activeTab === 'history'}
       class={{ active: activeTab === 'history' }}
       onclick={() => (activeTab = 'history')}
     >
       <span>History</span>
       <span class="tab-count">{history.length}</span>
     </button>
-  </section>
+  </div>
 
   {#if activeTab === 'folders'}
     <div class="toolbar">
@@ -764,6 +777,32 @@
       </button>
     </div>
   </footer>
+
+  <dialog
+    bind:this={resetDialog}
+    class="confirm-dialog"
+    aria-labelledby="reset-dialog-title"
+  >
+    <h2 id="reset-dialog-title" class="dialog-title">Reset crawl progress?</h2>
+    <p class="dialog-body">
+      This clears the current scan tree, queue, and saved progress for this account. Saved History snapshots are kept.
+    </p>
+    <div class="dialog-actions">
+      <button
+        class="btn btn-secondary flex-1"
+        onclick={() => resetDialog?.close()}
+      >
+        Cancel
+      </button>
+      <button
+        class="btn btn-danger flex-1"
+        disabled={busy}
+        onclick={confirmReset}
+      >
+        Reset Progress
+      </button>
+    </div>
+  </dialog>
 </div>
 
 <style>
@@ -1217,6 +1256,8 @@
     min-height: 200px;
     max-height: clamp(280px, 48vh, 520px);
     overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-gutter: stable;
     border: 1px solid var(--border);
     border-radius: var(--radius);
     background: var(--surface);
@@ -1260,7 +1301,8 @@
     padding: 28px 14px;
     text-align: center;
     color: var(--text-muted);
-    font-size: 12px;
+    font-size: var(--text-sm);
+    text-wrap: pretty;
   }
 
   .folder-item {
@@ -1390,6 +1432,32 @@
   }
 
   .footer {
+    display: flex;
+    gap: 8px;
+  }
+
+  .btn-danger {
+    background: var(--danger);
+    color: #fff;
+  }
+  .btn-danger:hover:not(:disabled) {
+    filter: brightness(0.92);
+  }
+
+  .dialog-title {
+    margin: 0 0 6px;
+    font-size: var(--text-md);
+    font-weight: 700;
+  }
+
+  .dialog-body {
+    margin: 0 0 14px;
+    font-size: var(--text-sm);
+    color: var(--text-secondary);
+    text-wrap: pretty;
+  }
+
+  .dialog-actions {
     display: flex;
     gap: 8px;
   }
