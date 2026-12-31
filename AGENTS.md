@@ -34,7 +34,6 @@ Always run `pnpm check` and `pnpm build` after code changes before committing.
   - `folder-queue.ts` & `folder-tree.ts` — BFS/DFS queue and folder hierarchy/subtree size calculation.
   - `storage.ts` — `browser.storage.local` persistence and state change watcher.
   - `crawler.ts` — `DriveCrawler` state machine and export builders.
-- `gdrive-folder-size.js` — Legacy standalone DevTools console script; do not import into `src/`.
 
 ## Coding Conventions
 
