@@ -15,6 +15,8 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
         env:
           GIT_DEFAULT_HASH: sha256
 
@@ -50,6 +52,8 @@ jobs:
 
       - name: Build release notes
         id: notes
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           TAG="${GITHUB_REF_NAME}"
           VERSION="${TAG#v}"
@@ -75,6 +79,32 @@ jobs:
           fi
 
           PREV_TAG=$(git describe --tags --abbrev=0 "${TAG}^" 2>/dev/null || true)
+          NEW_CONTRIBS=""
+          if [ -n "$PREV_TAG" ]; then
+            RAW_NOTES=$(gh api "repos/${{ github.repository }}/releases/generate-notes" \
+              -f tag_name="$TAG" \
+              -f previous_tag_name="$PREV_TAG" \
+              --jq '.body' 2>/dev/null || true)
+            CONTRIB_LINES=$(printf '%s\n' "$RAW_NOTES" | awk '
+              /^## New Contributors/ { found=1; next }
+              found && /^(## |[*][*]Full Changelog[*][*])/ { exit }
+              found && /^\* @/ { print }
+            ')
+            if [ -n "$CONTRIB_LINES" ]; then
+              OWNER_LC=$(printf '%s' "${{ github.repository_owner }}" | tr '[:upper:]' '[:lower:]')
+              while IFS= read -r line; do
+                [ -z "$line" ] && continue
+                USER=$(printf '%s' "$line" | sed -n 's/^\* @\([^ ]*\) .*/\1/p')
+                USER_LC=$(printf '%s' "$USER" | tr '[:upper:]' '[:lower:]')
+                [ -z "$USER_LC" ] && continue
+                [ "$USER_LC" = "$OWNER_LC" ] && continue
+                if [ -n "$(git log "$PREV_TAG" --author="$USER" -n 1 --format="%H" 2>/dev/null)" ]; then
+                  continue
+                fi
+                NEW_CONTRIBS="${NEW_CONTRIBS}${line}"$'\n'
+              done <<< "$CONTRIB_LINES"
+            fi
+          fi
 
           {
             echo "body<<EOF"
@@ -85,6 +115,11 @@ jobs:
             echo "### Installation"
             echo "1. Download \`gdrive-size-crawler-${VERSION}-chrome.zip\` from **Assets** below and extract it."
             echo "2. Open \`chrome://extensions\`, enable **Developer mode**, click **Load unpacked**, and select the extracted folder."
+            if [ -n "$NEW_CONTRIBS" ]; then
+              echo ""
+              echo "### New Contributors"
+              printf '%s' "$NEW_CONTRIBS"
+            fi
             if [ -n "$PREV_TAG" ]; then
               echo ""
               echo "**Full Changelog**: https://github.com/${{ github.repository }}/compare/${PREV_TAG}...${TAG}"
