@@ -1,4 +1,5 @@
 import { DriveCrawler } from '../lib/crawler';
+import { DriveDOM } from '../lib/drive-dom';
 import type { CommandResponse, CrawlerCommand } from '../lib/types';
 
 export default defineContentScript({
@@ -57,6 +58,9 @@ export default defineContentScript({
           return crawler.prioritizeInQueue(cmd.id)
             ? { ok: true, state: crawler.getUiState() }
             : { ok: false, error: 'Folder is no longer in queue.' };
+        case 'NAVIGATE':
+          DriveDOM.navigateUrl(cmd.url);
+          return { ok: true, state: crawler.getUiState() };
         case 'EXPORT_CSV': {
           const csv = crawler.exportCSVString({
             includeAncestors: cmd.includeAncestors,

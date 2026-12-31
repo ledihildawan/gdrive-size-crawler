@@ -362,6 +362,10 @@ export class DriveCrawler {
   }
 
   tick(force = false): void {
+    if (!DriveDOM.isDriveFolderView()) {
+      return;
+    }
+
     const quota = DriveDOM.readQuota();
     if (
       quota &&

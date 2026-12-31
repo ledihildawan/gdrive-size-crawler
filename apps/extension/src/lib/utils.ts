@@ -65,6 +65,20 @@ export const formatAccountLabel = (accountKey: string): string => {
   return match?.[1] ? `u/${match[1]}` : accountKey;
 };
 
+export const buildDriveFolderUrl = (
+  id: string,
+  accountKey = 'u0',
+): string => {
+  const match = accountKey.match(/^u(\d+)$/);
+  const base = match?.[1]
+    ? `https://drive.google.com/drive/u/${match[1]}`
+    : 'https://drive.google.com/drive';
+  if (id === 'root') return `${base}/my-drive`;
+  if (id === 'shared-with-me') return `${base}/shared-with-me`;
+  if (id === 'shared-drives') return `${base}/shared-drives`;
+  return `${base}/folders/${id}`;
+};
+
 const SHARED_WITH_ME_RE =
   /^(shared with me|dibagikan kepada saya|partag[eé]s avec moi|compartidos? conmigo|para m[ií]|f[üu]r mich freigegeben|condivisi con me|compartilhados comigo|доступные мне|共有アイテム|与我共享|與我共用|공유 문서함|تمت مشاركتها معي)$/i;
 

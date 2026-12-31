@@ -9,6 +9,9 @@ import {
 const FOLDER_ARIA_RE =
   /\b(folder|dossier|ordner|carpeta|pasta|cartella|map|папка|тека|フォルダ|文件夹|資料夾|폴더|مجلد|mappe)\b/i;
 
+const SHORTCUT_RE =
+  /\b(pintasan|shortcut|raccourci|verknüpfung|atajo|atalho|scorciatoia|snelkoppeling)\b|(?:ярлык|ショートカット|快捷方式|捷徑|바로가기|اختصار)/i;
+
 export interface BreadcrumbSegment {
   id: string;
   name: string;
@@ -88,6 +91,10 @@ const getBasePath = (): string => {
 };
 
 export const DriveDOM = {
+  isDriveFolderView(url = window.location.href): boolean {
+    return /^https:\/\/drive\.google\.com\/drive(\/|$)/i.test(url);
+  },
+
   getAccountKey(): string {
     return extractAccountKey(window.location.href);
   },
@@ -135,9 +142,8 @@ export const DriveDOM = {
     return DriveScope.OTHER;
   },
 
-  navigate(id: string): string {
+  navigateUrl(url: string): string {
     cachedScroller = null;
-    const url = DriveDOM.buildUrl(id);
     try {
       window.history.pushState({}, '', url);
       window.dispatchEvent(new PopStateEvent('popstate'));
@@ -145,6 +151,10 @@ export const DriveDOM = {
       window.location.assign(url);
     }
     return url;
+  },
+
+  navigate(id: string): string {
+    return DriveDOM.navigateUrl(DriveDOM.buildUrl(id));
   },
 
   clearScrollCache(): void {
@@ -279,6 +289,13 @@ export const DriveDOM = {
     return false;
   },
 
+  isShortcutRow(row: HTMLElement): boolean {
+    const svgTitle = row.querySelector('svg title')?.textContent ?? '';
+    if (SHORTCUT_RE.test(svgTitle)) return true;
+    const ariaLabel = row.getAttribute('aria-label') ?? '';
+    return SHORTCUT_RE.test(ariaLabel);
+  },
+
   scanRows(): { folders: ScannedFolder[]; files: ScannedFile[] } {
     const scope = document.querySelector('[role="main"]') || document;
     const rows = scope.querySelectorAll<HTMLElement>(
@@ -289,7 +306,7 @@ export const DriveDOM = {
 
     for (const row of rows) {
       const id = row.getAttribute('data-id');
-      if (!id) continue;
+      if (!id || DriveDOM.isShortcutRow(row)) continue;
 
       if (DriveDOM.isFolderRow(row)) {
         folders.push({

@@ -406,7 +406,7 @@
 
   .compare-date {
     color: var(--text-muted);
-    font-size: 11px;
+    font-size: var(--text-xs);
   }
 
   .compare-summary {
@@ -420,7 +420,7 @@
     display: inline-flex;
     align-items: center;
     gap: 5px;
-    font-size: 11px;
+    font-size: var(--text-xs);
     color: var(--text-muted);
     cursor: pointer;
   }
@@ -481,7 +481,7 @@
     align-items: center;
     justify-content: space-between;
     padding: 6px 0 2px;
-    font-size: 11px;
+    font-size: var(--text-xs);
     color: var(--text-muted);
   }
 
@@ -490,7 +490,7 @@
     border: none;
     padding: 0;
     color: var(--primary);
-    font-size: 11px;
+    font-size: var(--text-xs);
     cursor: pointer;
   }
   .btn-link:hover {
@@ -500,7 +500,7 @@
   .delta,
   .delta-pill {
     font-weight: 700;
-    font-size: 11px;
+    font-size: var(--text-xs);
     color: var(--text-muted);
   }
   .delta.up,
@@ -516,7 +516,7 @@
     background: var(--surface-alt);
     padding: 1px 6px;
     border-radius: 999px;
-    font-size: 10px;
+    font-size: var(--text-xs);
   }
 
   .list-container {

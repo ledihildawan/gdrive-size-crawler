@@ -17,10 +17,12 @@
     accountKey,
     scopeFilter,
     refreshToken,
+    onOpenUrl,
   }: {
     accountKey: string;
     scopeFilter: DriveScope | 'all';
     refreshToken: number;
+    onOpenUrl?: (url: string) => void;
   } = $props();
 
   let selectedCategory = $state<FileCategory | 'all'>('all');
@@ -90,7 +92,12 @@
     fileLimit = PAGE_SIZE;
   };
 
-  const fileUrl = (id: string) => `https://drive.google.com/file/d/${id}/view`;
+  const fileUrl = (id: string) => {
+    const idx = accountKey.match(/^u(\d+)$/)?.[1];
+    return idx && idx !== '0'
+      ? `https://drive.google.com/file/d/${id}/view?authuser=${idx}`
+      : `https://drive.google.com/file/d/${id}/view`;
+  };
 
   const pct = (bytes: number, total: number): number => {
     if (!total || total <= 0) return 0;
@@ -206,7 +213,15 @@
           <div class="file-row">
             <div class="file-main">
               <div class="file-name">
-                <a href={fileUrl(file.id)} target="_blank" rel="noreferrer">
+                <a
+                  href={fileUrl(file.id)}
+                  onclick={(e) => {
+                    if (onOpenUrl) {
+                      e.preventDefault();
+                      onOpenUrl(fileUrl(file.id));
+                    }
+                  }}
+                >
                   {file.name}
                 </a>
               </div>

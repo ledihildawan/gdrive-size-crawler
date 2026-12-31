@@ -211,6 +211,7 @@ export type CrawlerCommand =
   | { type: 'SET_IDLE_LIMIT'; seconds: number }
   | { type: 'QUEUE_REMOVE'; id: string }
   | { type: 'QUEUE_PRIORITIZE'; id: string }
+  | { type: 'NAVIGATE'; url: string }
   | { type: 'EXPORT_CSV'; includeAncestors?: boolean; scope?: DriveScope }
   | { type: 'EXPORT_JSON'; includeAncestors?: boolean; scope?: DriveScope };
 

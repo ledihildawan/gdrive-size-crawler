@@ -1,6 +1,6 @@
 <script lang="ts">
   import { NodeStatus, type UiFolderRow } from '../../lib/types';
-  import { formatScopeLabel } from '../../lib/utils';
+  import { buildDriveFolderUrl, formatScopeLabel } from '../../lib/utils';
   import HugeIcon from './HugeIcon.svelte';
 
   type SortKey = 'subtree' | 'direct' | 'name' | 'status';
@@ -13,19 +13,23 @@
   }
 
   let {
+    accountKey = 'u0',
     folders,
     searchQuery,
     sortBy,
     showScopeBadge = false,
     isDriveConnected,
     onRescan,
+    onOpenUrl,
   }: {
+    accountKey?: string;
     folders: UiFolderRow[];
     searchQuery: string;
     sortBy: SortKey;
     showScopeBadge?: boolean;
     isDriveConnected: boolean;
     onRescan: (id: string) => void;
+    onOpenUrl?: (url: string) => void;
   } = $props();
 
   const PAGE_SIZE = 50;
@@ -166,7 +170,15 @@
 
         <div class="folder-main">
           <div class="folder-name" title={row.folder.path}>
-            <a href={row.folder.url} target="_blank" rel="noreferrer">
+            <a
+              href={buildDriveFolderUrl(row.folder.id, accountKey)}
+              onclick={(e) => {
+                if (onOpenUrl) {
+                  e.preventDefault();
+                  onOpenUrl(buildDriveFolderUrl(row.folder.id, accountKey));
+                }
+              }}
+            >
               {row.folder.name}
             </a>
           </div>
@@ -237,7 +249,7 @@
     display: flex;
     align-items: center;
     gap: 6px;
-    font-size: 11px;
+    font-size: var(--text-xs);
     color: var(--text-muted);
   }
 
@@ -247,7 +259,7 @@
     padding: 0;
     color: var(--primary);
     cursor: pointer;
-    font-size: 11px;
+    font-size: var(--text-xs);
   }
   .btn-link:hover {
     text-decoration: underline;
@@ -275,7 +287,7 @@
     justify-content: space-between;
     gap: 8px;
     padding: 8px 10px;
-    font-size: 11px;
+    font-size: var(--text-xs);
     color: var(--text-muted);
     background: var(--surface-alt);
     border-top: 1px solid var(--border);

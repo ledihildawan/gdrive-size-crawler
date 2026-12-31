@@ -18,6 +18,7 @@
     type ScanSnapshot,
   } from '../../lib/types';
   import {
+    buildDriveFolderUrl,
     downloadFile,
     extractAccountKey,
     formatAccountLabel,
@@ -38,6 +39,7 @@
   let uiState = $state<CrawlerUiState | null>(null);
   let history = $state<ScanSnapshot[]>([]);
   let driveTabId = $state<number | null>(null);
+  let backgroundDriveTabId = $state<number | null>(null);
   let driveTabUrl = $state<string>('');
   let errorMsg = $state<string>('');
   let busy = $state<boolean>(false);
@@ -230,6 +232,7 @@
       const tab = tabs[0];
       if (tab?.id && tab.url?.startsWith('https://drive.google.com/')) {
         driveTabId = tab.id;
+        backgroundDriveTabId = null;
         driveTabUrl = tab.url;
         const tabAcc = extractAccountKey(tab.url);
         selectedAccountKey = tabAcc;
@@ -247,9 +250,21 @@
       } else {
         driveTabId = null;
         driveTabUrl = tab?.url ?? '';
+        const bgTabs = await browser.tabs.query({
+          currentWindow: true,
+          url: 'https://drive.google.com/*',
+        });
+        const bgMatch =
+          bgTabs.find(
+            (t) =>
+              t.id &&
+              extractAccountKey(t.url) === selectedAccountKey,
+          ) ?? bgTabs[0];
+        backgroundDriveTabId = bgMatch?.id ?? null;
       }
     } catch {
       driveTabId = null;
+      backgroundDriveTabId = null;
     }
   };
 
@@ -369,6 +384,64 @@
     await browser.tabs.create({ url: 'https://drive.google.com/drive/my-drive' });
   };
 
+  const focusBackgroundDriveTab = async () => {
+    if (!backgroundDriveTabId) return;
+    await browser.tabs.update(backgroundDriveTabId, { active: true });
+  };
+
+  const isDriveSpaUrl = (url: string): boolean => {
+    try {
+      const parsed = new URL(url);
+      return (
+        parsed.origin === 'https://drive.google.com' &&
+        parsed.pathname.startsWith('/drive/')
+      );
+    } catch {
+      return false;
+    }
+  };
+
+  const openInDriveTab = async (url: string, event?: MouseEvent) => {
+    event?.preventDefault();
+    const targetIsSpa = isDriveSpaUrl(url);
+    const targetId = driveTabId ?? backgroundDriveTabId;
+    if (targetId !== null) {
+      let currentUrl = driveTabId !== null ? driveTabUrl : '';
+      if (targetId === backgroundDriveTabId) {
+        const bgTab = await browser.tabs.update(targetId, { active: true });
+        currentUrl = bgTab?.url ?? '';
+      }
+      if (targetIsSpa && isDriveSpaUrl(currentUrl)) {
+        try {
+          const res = (await browser.tabs.sendMessage(targetId, {
+            type: 'NAVIGATE',
+            url,
+          } satisfies CrawlerCommand)) as CommandResponse | undefined;
+          if (res?.ok) {
+            driveTabUrl = url;
+            if (res.state) uiState = res.state;
+            return;
+          }
+        } catch {
+          // Fallback to tab URL update if content script is unavailable
+        }
+      }
+      await browser.tabs.update(targetId, { url, active: true });
+      driveTabUrl = url;
+      return;
+    }
+    const tabs = await browser.tabs.query({
+      active: true,
+      currentWindow: true,
+    });
+    const currentTabId = tabs[0]?.id;
+    if (currentTabId) {
+      await browser.tabs.update(currentTabId, { url });
+    } else {
+      await browser.tabs.create({ url });
+    }
+  };
+
   const confirmReset = async () => {
     resetDialog?.close();
     await sendCommand({ type: 'RESET' });
@@ -466,10 +539,26 @@
 
     {#if !isDriveConnected}
       <div class="connect-banner">
-        <span>No active Google Drive tab detected.</span>
-        <button class="btn btn-sm btn-primary" onclick={openDriveTab}>
-          Open Drive
-        </button>
+        {#if backgroundDriveTabId !== null}
+          <span>
+            {#if uiState?.running}
+              Scanning {formatAccountLabel(selectedAccountKey)} in background tab.
+            {:else}
+              Offline viewer — Drive tab open in background.
+            {/if}
+          </span>
+          <button
+            class="btn btn-sm btn-primary"
+            onclick={focusBackgroundDriveTab}
+          >
+            Focus Drive Tab
+          </button>
+        {:else}
+          <span>Offline viewer — no Google Drive tab open.</span>
+          <button class="btn btn-sm btn-primary" onclick={openDriveTab}>
+            Open Drive
+          </button>
+        {/if}
       </div>
     {/if}
 
@@ -832,12 +921,14 @@
 
     {#if viewMode === 'tree'}
       <FolderTreeView
+        accountKey={selectedAccountKey}
         folders={scopedFolders}
         {searchQuery}
         {sortBy}
         showScopeBadge={scopeFilter === 'all'}
         {isDriveConnected}
         onRescan={(id) => sendCommand({ type: 'RESCAN', urlOrId: id })}
+        onOpenUrl={(url) => void openInDriveTab(url)}
       />
     {:else}
       <div class="list-container">
@@ -848,7 +939,16 @@
             <div class="folder-item">
               <div class="folder-main">
                 <div class="folder-name" title={folder.path}>
-                  <a href={folder.url} target="_blank" rel="noreferrer">{folder.name}</a>
+                  <a
+                    href={buildDriveFolderUrl(folder.id, selectedAccountKey)}
+                    onclick={(e) =>
+                      void openInDriveTab(
+                        buildDriveFolderUrl(folder.id, selectedAccountKey),
+                        e,
+                      )}
+                  >
+                    {folder.name}
+                  </a>
                 </div>
                 <div class="folder-path" title={folder.path}>
                   {parentPathOf(folder.path, folder.name)}
@@ -914,6 +1014,7 @@
       accountKey={selectedAccountKey}
       {scopeFilter}
       refreshToken={uiState?.updatedAt ?? 0}
+      onOpenUrl={(url) => void openInDriveTab(url)}
     />
   {:else if activeTab === 'queue'}
     <div class="list-container">
@@ -925,7 +1026,16 @@
             <div class="folder-main">
               <div class="folder-name">
                 <span class="rank">#{item.rank}</span>
-                <a href={item.url} target="_blank" rel="noreferrer">{item.name}</a>
+                <a
+                  href={buildDriveFolderUrl(item.id, selectedAccountKey)}
+                  onclick={(e) =>
+                    void openInDriveTab(
+                      buildDriveFolderUrl(item.id, selectedAccountKey),
+                      e,
+                    )}
+                >
+                  {item.name}
+                </a>
               </div>
               <div class="folder-path" title={item.path}>
                 {parentPathOf(item.path, item.name)}
@@ -1106,18 +1216,30 @@
     border: 1px solid var(--border);
   }
   .badge-scanning {
-    background: var(--primary-soft);
+    --l: var(--l-accent);
+    --c: var(--c-accent);
+    --h: var(--h-primary);
+    --alpha: 0.16;
+    background: var(--evenlch);
     color: var(--primary);
   }
   .badge-scanning .status-dot {
     animation: pulse 1.4s ease-in-out infinite;
   }
   .badge-cooldown {
-    background: var(--warning-soft);
+    --l: var(--l-accent);
+    --c: 0.19;
+    --h: var(--h-warning);
+    --alpha: 0.16;
+    background: var(--evenlch);
     color: var(--warning);
   }
   .badge-done {
-    background: var(--success-soft);
+    --l: var(--l-accent);
+    --c: 0.18;
+    --h: var(--h-success);
+    --alpha: 0.16;
+    background: var(--evenlch);
     color: var(--success);
   }
 
@@ -1158,7 +1280,7 @@
   }
 
   .card-label {
-    font-size: 10px;
+    font-size: var(--text-xs);
     font-weight: 600;
     color: var(--text-muted);
     text-transform: uppercase;
@@ -1228,20 +1350,20 @@
   }
 
   .btn-primary {
-    --l: var(--primary-l);
-    --c: 0.2;
-    --h: 258;
+    --l: var(--l-accent);
+    --c: var(--c-accent);
+    --h: var(--h-primary);
     background: var(--evenlch);
     color: var(--evenlch-text);
   }
   .btn-primary:hover:not(:disabled) {
-    --l: var(--primary-l-hover);
+    --l: var(--l-accent-hover);
   }
 
   .btn-warning {
     --l: 0.62;
     --c: 0.19;
-    --h: 65;
+    --h: var(--h-warning);
     background: var(--evenlch);
     color: var(--evenlch-text);
   }
@@ -1296,7 +1418,7 @@
     background: transparent;
     padding: 3px 8px;
     border-radius: 4px;
-    font-size: 11px;
+    font-size: var(--text-xs);
     font-weight: 600;
     color: var(--text-muted);
     cursor: pointer;
@@ -1329,7 +1451,7 @@
     display: flex;
     flex-direction: column;
     gap: 4px;
-    font-size: 11px;
+    font-size: var(--text-xs);
     color: var(--text-muted);
   }
   .setting-grid input {
@@ -1356,7 +1478,7 @@
     border: 1px solid var(--border);
     border-radius: var(--radius-sm);
     background: var(--bg);
-    font-size: 11px;
+    font-size: var(--text-xs);
   }
   .rescan-form input::placeholder {
     font-family: var(--font-sans);
@@ -1492,9 +1614,9 @@
     overflow: hidden;
   }
   .quota-fill {
-    --l: var(--primary-l);
-    --c: 0.2;
-    --h: 258;
+    --l: var(--l-accent);
+    --c: var(--c-accent);
+    --h: var(--h-primary);
     height: 100%;
     background: var(--evenlch);
     transition: width 0.2s ease;
@@ -1527,9 +1649,9 @@
     flex-shrink: 0;
   }
   .legend-scanned {
-    --l: var(--primary-l);
-    --c: 0.2;
-    --h: 258;
+    --l: var(--l-accent);
+    --c: var(--c-accent);
+    --h: var(--h-primary);
     background: var(--evenlch);
   }
   .legend-unscanned {
@@ -1560,7 +1682,7 @@
     border: 1px solid var(--border);
     border-radius: var(--radius-sm);
     background: var(--surface);
-    font-size: 11px;
+    font-size: var(--text-xs);
     color: var(--text-secondary);
   }
   .toolbar .segmented {
@@ -1586,7 +1708,7 @@
     justify-content: space-between;
     gap: 8px;
     padding: 8px 10px;
-    font-size: 11px;
+    font-size: var(--text-xs);
     color: var(--text-muted);
     background: var(--surface-alt);
     border-top: 1px solid var(--border);
@@ -1603,7 +1725,7 @@
     border: none;
     padding: 0;
     color: var(--primary);
-    font-size: 11px;
+    font-size: var(--text-xs);
     cursor: pointer;
   }
   .btn-link:hover {
@@ -1725,7 +1847,7 @@
     font-family: var(--font-mono);
     color: var(--text-muted);
     margin-right: 4px;
-    font-size: 11px;
+    font-size: var(--text-xs);
   }
 
   .queue-actions {
@@ -1744,7 +1866,7 @@
   }
 
   .export-option {
-    font-size: 11px;
+    font-size: var(--text-xs);
     color: var(--text-muted);
   }
 
@@ -1756,7 +1878,7 @@
   .btn-danger {
     --l: 0.52;
     --c: 0.21;
-    --h: 25;
+    --h: var(--h-danger);
     background: var(--evenlch);
     color: var(--evenlch-text);
   }
