@@ -1,9 +1,15 @@
 import { defineConfig } from 'wxt';
+import pkg from './package.json';
 
 // See https://wxt.dev/api/reference/wxt/interfaces/inlineconfig.html
 export default defineConfig({
   srcDir: 'src',
   modules: ['@wxt-dev/module-svelte'],
+  vite: () => ({
+    define: {
+      __APP_VERSION__: JSON.stringify(pkg.version),
+    },
+  }),
   manifest: {
     name: 'Google Drive Folder Size',
     description:

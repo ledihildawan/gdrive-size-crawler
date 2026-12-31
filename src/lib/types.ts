@@ -1,4 +1,5 @@
-export const APP_VERSION = '0.3.0';
+export const APP_VERSION =
+  typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '0.0.0';
 export const STORAGE_KEY = 'gdrive-crawler-state';
 export const UI_STATE_KEY = 'gdrive-crawler-ui-state';
 export const NOTIFICATIONS_KEY = 'gdrive-crawler-notifications';
