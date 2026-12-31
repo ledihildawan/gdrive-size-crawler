@@ -183,7 +183,7 @@
             </a>
           </div>
           <div class="folder-meta-line">
-            {row.folder.itemsCount} items · direct {row.folder.directSize}
+            {row.folder.itemsCount === 1 ? '1 item' : `${row.folder.itemsCount} items`} · direct {row.folder.directSize}
             {#if showScopeBadge}
               · {formatScopeLabel(row.folder.scope)}
             {/if}
@@ -271,8 +271,7 @@
 
   .list-container {
     flex: 1;
-    min-height: 200px;
-    max-height: clamp(280px, 48vh, 520px);
+    min-height: 120px;
     overflow-y: auto;
     overscroll-behavior: contain;
     scrollbar-gutter: stable;

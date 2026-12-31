@@ -239,7 +239,7 @@
         {/each}
         <div class="list-summary">
           <span>
-            Showing {result.files.length} of {result.filteredFiles} files ({SizeCodec.humanize(result.filteredBytes)})
+            Showing {result.files.length} of {result.filteredFiles === 1 ? '1 file' : `${result.filteredFiles} files`} ({SizeCodec.humanize(result.filteredBytes)})
           </span>
           {#if result.filteredFiles > fileLimit}
             <button
@@ -413,5 +413,49 @@
     font-weight: 600;
     font-variant-numeric: tabular-nums;
     color: var(--text);
+  }
+
+  .list-container {
+    flex: 1;
+    min-height: 120px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-gutter: stable;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--surface);
+  }
+
+  .list-summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 10px;
+    font-size: var(--text-xs);
+    color: var(--text-muted);
+    background: var(--surface-alt);
+    border-top: 1px solid var(--border);
+  }
+
+  .btn-link {
+    background: none;
+    border: none;
+    padding: 0;
+    color: var(--primary);
+    font-size: var(--text-xs);
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .btn-link:hover {
+    text-decoration: underline;
+  }
+
+  .empty {
+    padding: 20px 12px;
+    text-align: center;
+    color: var(--text-muted);
+    font-size: var(--text-sm);
+    text-wrap: pretty;
   }
 </style>

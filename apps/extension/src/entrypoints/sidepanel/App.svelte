@@ -76,6 +76,11 @@
     ),
   );
 
+  const hasMixedScopes = $derived.by(() => {
+    const scopes = new Set((uiState?.folders ?? []).map((f) => f.scope));
+    return scopes.size > 1;
+  });
+
   const scopedFolders = $derived.by(() => {
     const list = uiState?.folders ?? [];
     if (scopeFilter === 'all') return list;
@@ -925,7 +930,7 @@
         folders={scopedFolders}
         {searchQuery}
         {sortBy}
-        showScopeBadge={scopeFilter === 'all'}
+        showScopeBadge={hasMixedScopes && scopeFilter === 'all'}
         {isDriveConnected}
         onRescan={(id) => sendCommand({ type: 'RESCAN', urlOrId: id })}
         onOpenUrl={(url) => void openInDriveTab(url)}
@@ -952,7 +957,7 @@
                 </div>
                 <div class="folder-path" title={folder.path}>
                   {parentPathOf(folder.path, folder.name)}
-                  {#if scopeFilter === 'all'}
+                  {#if hasMixedScopes && scopeFilter === 'all'}
                     · {formatScopeLabel(folder.scope)}
                   {/if}
                 </div>
@@ -1146,9 +1151,17 @@
     flex-direction: column;
     gap: var(--panel-gap);
     padding: var(--panel-pad);
-    min-height: 100vh;
+    height: 100dvh;
     max-width: 100%;
-    overflow-x: hidden;
+    overflow: hidden;
+  }
+
+  @media (height < 540px) {
+    .panel {
+      height: auto;
+      min-height: 100dvh;
+      overflow: visible;
+    }
   }
 
   .header {
@@ -1692,8 +1705,7 @@
 
   .list-container {
     flex: 1;
-    min-height: 200px;
-    max-height: clamp(280px, 48vh, 520px);
+    min-height: 120px;
     overflow-y: auto;
     overscroll-behavior: contain;
     scrollbar-gutter: stable;
