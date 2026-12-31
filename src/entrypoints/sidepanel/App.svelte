@@ -1377,7 +1377,7 @@
     gap: 8px;
   }
 
-  @container panel (max-width: 340px) {
+  @container panel (width <= 340px) {
     .toolbar {
       flex-wrap: wrap;
     }
@@ -1389,7 +1389,7 @@
     }
   }
 
-  @container panel (min-width: 480px) {
+  @container panel (width >= 480px) {
     .folder-meta {
       flex-direction: row;
       align-items: center;

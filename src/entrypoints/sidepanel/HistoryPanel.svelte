@@ -581,7 +581,7 @@
     gap: 4px;
   }
 
-  @container panel (max-width: 340px) {
+  @container panel (width <= 340px) {
     .snapshot-bar {
       flex-wrap: wrap;
     }
@@ -590,7 +590,7 @@
     }
   }
 
-  @container panel (min-width: 480px) {
+  @container panel (width >= 480px) {
     .snap-right {
       flex-direction: row;
       align-items: center;

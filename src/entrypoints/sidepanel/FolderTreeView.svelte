@@ -411,7 +411,7 @@
     cursor: not-allowed;
   }
 
-  @container panel (min-width: 480px) {
+  @container panel (width >= 480px) {
     .folder-meta {
       flex-direction: row;
       align-items: center;
