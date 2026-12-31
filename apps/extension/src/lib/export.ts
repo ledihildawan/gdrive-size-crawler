@@ -85,6 +85,7 @@ export const buildExportPayload = ({
       (node) =>
         includeAncestors ||
         node.source !== NodeSource.BREADCRUMB ||
+        node.itemCount > 0 ||
         node.items.size > 0,
     )
     .map((node) => ({
@@ -104,7 +105,7 @@ export const buildExportPayload = ({
       url: node.url,
       source: node.source,
       status: node.status,
-      uniqueItems: node.items.size,
+      uniqueItems: Math.max(node.itemCount, node.items.size),
       directSize: SizeCodec.humanize(node.bytesTotal),
       subtreeSize: SizeCodec.humanize(subtreeBytes),
       rawBytes: node.bytesTotal,

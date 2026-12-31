@@ -3,7 +3,7 @@ import type { CommandResponse, CrawlerCommand } from '../lib/types';
 
 export default defineContentScript({
   matches: ['https://drive.google.com/*'],
-  async main() {
+  async main(ctx) {
     const crawler = new DriveCrawler();
     await crawler.init();
 
@@ -39,6 +39,9 @@ export default defineContentScript({
           return { ok: true, state: crawler.getUiState() };
         case 'SET_CRAWL':
           crawler.setCrawl(cmd.enabled);
+          return { ok: true, state: crawler.getUiState() };
+        case 'SET_MEMORY_LIGHT':
+          crawler.setMemoryLight(cmd.enabled);
           return { ok: true, state: crawler.getUiState() };
         case 'SET_DELAY':
           crawler.setDelay(cmd.minSec, cmd.maxSec);
@@ -84,7 +87,11 @@ export default defineContentScript({
       }
     };
 
-    browser.runtime.onMessage.addListener((message, _sender, sendResponse) => {
+    const onMessage = (
+      message: unknown,
+      _sender: unknown,
+      sendResponse: (res: CommandResponse) => void,
+    ) => {
       if (!message || typeof message !== 'object' || !('type' in message)) {
         return false;
       }
@@ -99,6 +106,13 @@ export default defineContentScript({
         });
 
       return true;
+    };
+
+    browser.runtime.onMessage.addListener(onMessage);
+
+    ctx.onInvalidated(() => {
+      browser.runtime.onMessage.removeListener(onMessage);
+      crawler.dispose();
     });
   },
 });

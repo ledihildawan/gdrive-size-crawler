@@ -49,6 +49,7 @@ export class FolderTree {
         parentId,
         fallbackPath: path || `/ > ${name || id}`,
         items: new Map(),
+        itemCount: 0,
         bytesTotal: 0,
         status: status || NodeStatus.PENDING,
         source: source || NodeSource.BREADCRUMB,
@@ -108,8 +109,16 @@ export class FolderTree {
     const node = this.#nodes.get(folderId);
     if (!node || node.items.has(fileId)) return false;
     node.items.set(fileId, bytes);
+    node.itemCount = Math.max(node.itemCount, node.items.size);
     node.bytesTotal += bytes;
     return true;
+  }
+
+  compactNode(id: string): void {
+    const node = this.#nodes.get(id);
+    if (!node || node.items.size === 0) return;
+    node.itemCount = Math.max(node.itemCount, node.items.size);
+    node.items.clear();
   }
 
   resolvePath(id: string): string {
@@ -178,6 +187,7 @@ export class FolderTree {
       status: n.status,
       source: n.source,
       items: includeItems ? Array.from(n.items.entries()) : [],
+      itemCount: Math.max(n.itemCount, n.items.size),
       bytesTotal: n.bytesTotal,
     }));
   }
@@ -186,6 +196,7 @@ export class FolderTree {
     this.clear();
     if (!Array.isArray(data)) return;
     for (const raw of data) {
+      const items = new Map(Array.isArray(raw.items) ? raw.items : []);
       const node: FolderNode = {
         id: raw.id,
         name: raw.name,
@@ -194,7 +205,8 @@ export class FolderTree {
         url: raw.url || DriveDOM.buildUrl(raw.id),
         status: raw.status || NodeStatus.PENDING,
         source: raw.source || NodeSource.BREADCRUMB,
-        items: new Map(Array.isArray(raw.items) ? raw.items : []),
+        items,
+        itemCount: raw.itemCount ?? items.size,
         bytesTotal: Number(raw.bytesTotal) || 0,
       };
       this.#nodes.set(node.id, node);
