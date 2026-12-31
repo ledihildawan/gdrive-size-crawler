@@ -1,4 +1,11 @@
 import { DriveDOM } from './drive-dom';
+import {
+  buildExportPayload,
+  createScanSnapshotFromUiState,
+  formatExportCSV,
+  formatExportJSON,
+  type ExportOptions,
+} from './export';
 import { FolderQueue } from './folder-queue';
 import { FolderTree } from './folder-tree';
 import { Storage } from './storage';
@@ -16,7 +23,7 @@ import {
   type UiFolderRow,
   type UiQueueItem,
 } from './types';
-import { escapeCsv, extractFolderId, hashText, SizeCodec } from './utils';
+import { extractFolderId, hashText, SizeCodec } from './utils';
 
 export type StateChangeListener = (state: CrawlerUiState) => void;
 
@@ -436,6 +443,7 @@ export class DriveCrawler {
             this.#phase = Phase.HALTED;
             notice = 'All folders scanned. Stopped.';
             this.stop(true);
+            this.#saveCompletionSnapshot();
           }
         } else {
           this.#phase = Phase.IDLE;
@@ -454,6 +462,7 @@ export class DriveCrawler {
         this.#phase = Phase.HALTED;
         notice = 'Queue is empty. Stopped.';
         this.stop(true);
+        this.#saveCompletionSnapshot();
       }
     }
 
@@ -637,69 +646,29 @@ export class DriveCrawler {
     return this;
   }
 
-  buildExport({ includeAncestors = false } = {}) {
-    const entries = this.#rows(includeAncestors);
-    const folders = entries.map(({ node, path, subtreeBytes }) => ({
-      id: node.id,
-      name: node.name,
-      parentId: node.parentId,
-      children: this.#tree.childrenOf(node.id),
-      path,
-      url: node.url,
-      source: node.source,
-      status: node.status,
-      uniqueItems: node.items.size,
-      directSize: SizeCodec.humanize(node.bytesTotal),
-      subtreeSize: SizeCodec.humanize(subtreeBytes),
-      rawBytes: node.bytesTotal,
-      subtreeBytes,
-    }));
+  #saveCompletionSnapshot(): void {
+    const uiState = this.getUiState();
+    if (uiState.folders.length === 0) return;
+    const snapshot = createScanSnapshotFromUiState(uiState);
+    void Storage.saveHistorySnapshot(snapshot);
+  }
 
-    return {
-      appVersion: APP_VERSION,
-      version: SCHEMA_VERSION,
-      strategy: this.#strategy,
-      folders,
+  buildExport(options: ExportOptions = {}) {
+    return buildExportPayload({
+      tree: this.#tree,
       pendingQueue: this.#queue.toArray(),
-      summary: {
-        totalFolders: folders.length,
-        completedFolders: folders.filter((f) => f.status === NodeStatus.DONE)
-          .length,
-        totalUniqueItems: this.#globalItems.size,
-        totalSize: SizeCodec.humanize(this.#globalBytes),
-        rawBytes: this.#globalBytes,
-      },
-    };
+      strategy: this.#strategy,
+      totalUniqueItems: this.#globalItems.size,
+      globalBytes: this.#globalBytes,
+      options,
+    });
   }
 
-  exportJSONString(options = {}): string {
-    return JSON.stringify(this.buildExport(options), null, 2);
+  exportJSONString(options: ExportOptions = {}): string {
+    return formatExportJSON(this.buildExport(options));
   }
 
-  exportCSVString(options = {}): string {
-    const payload = this.buildExport(options);
-    if (payload.folders.length === 0) return '';
-
-    const headers = [
-      'path',
-      'name',
-      'id',
-      'parentId',
-      'source',
-      'status',
-      'uniqueItems',
-      'rawBytes',
-      'directSize',
-      'subtreeBytes',
-      'subtreeSize',
-      'url',
-    ] as const;
-
-    return [
-      headers.join(','),
-      ...payload.folders.map((row) =>
-        headers.map((h) => escapeCsv(row[h])).join(','),
-      ),
-    ].join('\n');
+  exportCSVString(options: ExportOptions = {}): string {
+    return formatExportCSV(this.buildExport(options));
   }
 }
