@@ -10,6 +10,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Planned
 - **Dashboard & Storage Charts (Treemap / Bar Chart):** Full-page Dashboard with *Top Space Hogs* visualizations to spot the largest storage consumers at a glance.
 
+## [0.9.0] - 2026-12-31
+
+Adds an Evenlab multi-category stacked storage bar to the **Files** tab and upgrades the **Drive Storage** bar with a 3-layer `Scanned` / `Unscanned/Other` / `Free` breakdown.
+
+### Added
+- **Multi-Category Stacked Bar & Color Dots (`src/entrypoints/sidepanel/FilesPanel.svelte`):** Added an interactive segmented storage bar above the category pills using Evenlab perceptual hues (`--h`, `--c`, `--l: 0.62` → `--evenlch`) with matching color dots and click-to-filter support by [@ledihildawan](https://github.com/ledihildawan) in [a95a21f](https://github.com/ledihildawan/gdrive-size-crawler/commit/a95a21f)
+
+### Changed
+- **3-Layer Drive Storage Bar (`src/entrypoints/sidepanel/App.svelte`):** Upgraded the **Drive Storage** progress bar and legend to clearly separate `Scanned` (My Drive), `Unscanned/Other` (remaining used account quota), and `Free` space by [@ledihildawan](https://github.com/ledihildawan) in [a95a21f](https://github.com/ledihildawan/gdrive-size-crawler/commit/a95a21f)
+
 ## [0.8.0] - 2026-12-31
 
 Adds multilingual SVG file-type classification, Drive account storage quota correlation, a context-aware primary action button, and an Evenlab-calibrated Light/Dark theme.
@@ -112,7 +122,8 @@ Adds Chrome desktop notifications when a Google Drive scan queue finishes.
 - **Progress Persistence & Export:** Automatic state persistence via `chrome.storage.local` and one-click **CSV** / **JSON** report downloads.
 - **Engineering & Release Infrastructure:** GitHub Actions CI, Changesets versioning, tag-driven GitHub Releases, and `AGENTS.md` guidelines.
 
-[Unreleased]: https://github.com/ledihildawan/gdrive-size-crawler/compare/v0.8.0...HEAD
+[Unreleased]: https://github.com/ledihildawan/gdrive-size-crawler/compare/v0.9.0...HEAD
+[0.9.0]: https://github.com/ledihildawan/gdrive-size-crawler/compare/v0.8.0...v0.9.0
 [0.8.0]: https://github.com/ledihildawan/gdrive-size-crawler/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/ledihildawan/gdrive-size-crawler/compare/v0.6.1...v0.7.0
 [0.6.1]: https://github.com/ledihildawan/gdrive-size-crawler/compare/v0.6.0...v0.6.1
