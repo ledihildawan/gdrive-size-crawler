@@ -13,33 +13,33 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [0.5.1] - 2026-12-31
 
 ### Changed
-- **Side Panel UI & Typography (`src/entrypoints/sidepanel/`):** Refined light/dark surface tokens, streamlined above-the-fold hierarchy (single-row metric strip, Rescan URL moved to Settings, parent-only paths), capped long lists (50 items) with summary + Show more controls, and adopted self-hosted **Google Sans Variable** (`@fontsource-variable/google-sans`) with fluid `clamp()` typescale and modern `@container` range queries (`width <= 340px`, `width >= 480px`) by @ledihildawan in [a499f3f](https://github.com/ledihildawan/gdrive-size-crawler/commit/a499f3f)
-- **Hugeicons & Custom Branding (`HugeIcon.svelte`, `public/icon.svg`, `public/icon/*.png`):** Replaced all raw Unicode/text symbols with **Hugeicons** (`@iconify-json/hugeicons`) and replaced default starter icons with custom Drive Folder Size squircle SVG/PNG icons by @ledihildawan in [bc6fdb6](https://github.com/ledihildawan/gdrive-size-crawler/commit/bc6fdb6)
+- **Side Panel UI & Typography (`src/entrypoints/sidepanel/`):** Refined light/dark surface tokens, streamlined above-the-fold hierarchy (single-row metric strip, Rescan URL moved to Settings, parent-only paths), capped long lists (50 items) with summary + Show more controls, and adopted self-hosted **Google Sans Variable** (`@fontsource-variable/google-sans`) with fluid `clamp()` typescale and modern `@container` range queries (`width <= 340px`, `width >= 480px`) by [@ledihildawan](https://github.com/ledihildawan) in [a499f3f](https://github.com/ledihildawan/gdrive-size-crawler/commit/a499f3f)
+- **Hugeicons & Custom Branding (`HugeIcon.svelte`, `public/icon.svg`, `public/icon/*.png`):** Replaced all raw Unicode/text symbols with **Hugeicons** (`@iconify-json/hugeicons`) and replaced default starter icons with custom Drive Folder Size squircle SVG/PNG icons by [@ledihildawan](https://github.com/ledihildawan) in [bc6fdb6](https://github.com/ledihildawan/gdrive-size-crawler/commit/bc6fdb6)
 
 ### Fixed
-- **Toolbar Overflow:** Fixed `Tree | List` toggle clipping on narrow Side Panel widths by adding `min-width: 0` on the filter input by @ledihildawan in [2a95567](https://github.com/ledihildawan/gdrive-size-crawler/commit/2a95567)
+- **Toolbar Overflow:** Fixed `Tree | List` toggle clipping on narrow Side Panel widths by adding `min-width: 0` on the filter input by [@ledihildawan](https://github.com/ledihildawan) in [2a95567](https://github.com/ledihildawan/gdrive-size-crawler/commit/2a95567)
 
 ## [0.5.0] - 2026-12-31
 
 ### Added
-- **Multi-Account Support (`src/lib/storage.ts`, `src/lib/utils.ts`, `src/entrypoints/sidepanel/App.svelte`):** Isolated crawl state, UI state, and snapshot history per Google Drive account profile (`/u/0`, `/u/1`, etc.), with automatic migration of legacy single-account data to `u0` and an offline account switcher by @ledihildawan in [17d54de](https://github.com/ledihildawan/gdrive-size-crawler/commit/17d54de)
+- **Multi-Account Support (`src/lib/storage.ts`, `src/lib/utils.ts`, `src/entrypoints/sidepanel/App.svelte`):** Isolated crawl state, UI state, and snapshot history per Google Drive account profile (`/u/0`, `/u/1`, etc.), with automatic migration of legacy single-account data to `u0` and an offline account switcher by [@ledihildawan](https://github.com/ledihildawan) in [17d54de](https://github.com/ledihildawan/gdrive-size-crawler/commit/17d54de)
 
 ## [0.4.0] - 2026-12-31
 
 ### Added
-- **Interactive Folder Tree (`src/entrypoints/sidepanel/FolderTreeView.svelte`):** Parent-child hierarchical tree view with expand/collapse per folder, Expand/Collapse All, Tree/List view toggle, per-level sorting, and ancestor-aware search by @ledihildawan in [4aa5ce9](https://github.com/ledihildawan/gdrive-size-crawler/commit/4aa5ce9)
-- **Interactive Queue Manager (`src/lib/folder-queue.ts`, `src/entrypoints/sidepanel/App.svelte`):** Added **Move to Top** (`↑`, compatible with both `BFS` and `DFS`) and **Remove** (`×`) actions directly in the Side Panel Queue tab by @ledihildawan in [4aa5ce9](https://github.com/ledihildawan/gdrive-size-crawler/commit/4aa5ce9)
+- **Interactive Folder Tree (`src/entrypoints/sidepanel/FolderTreeView.svelte`):** Parent-child hierarchical tree view with expand/collapse per folder, Expand/Collapse All, Tree/List view toggle, per-level sorting, and ancestor-aware search by [@ledihildawan](https://github.com/ledihildawan) in [4aa5ce9](https://github.com/ledihildawan/gdrive-size-crawler/commit/4aa5ce9)
+- **Interactive Queue Manager (`src/lib/folder-queue.ts`, `src/entrypoints/sidepanel/App.svelte`):** Added **Move to Top** (`↑`, compatible with both `BFS` and `DFS`) and **Remove** (`×`) actions directly in the Side Panel Queue tab by [@ledihildawan](https://github.com/ledihildawan) in [4aa5ce9](https://github.com/ledihildawan/gdrive-size-crawler/commit/4aa5ce9)
 
 ## [0.3.0] - 2026-12-31
 
 ### Added
-- **Scan Snapshots & History (`src/entrypoints/sidepanel/HistoryPanel.svelte`):** Automatically save dated scan snapshots in `chrome.storage.local` on scan completion (or manually with a custom label), compare folder size growth over time (`+`/`-`/`New`/`Removed`), and export historical snapshots by @ledihildawan in [50cf851](https://github.com/ledihildawan/gdrive-size-crawler/commit/50cf851)
-- **Offline Export & `includeAncestors` Option (`src/lib/export.ts`):** Shared export builder allowing CSV/JSON downloads directly from `browser.storage.local` even when the Google Drive tab is inactive or closed, with an option to include ancestor breadcrumb folders by @ledihildawan in [50cf851](https://github.com/ledihildawan/gdrive-size-crawler/commit/50cf851)
+- **Scan Snapshots & History (`src/entrypoints/sidepanel/HistoryPanel.svelte`):** Automatically save dated scan snapshots in `chrome.storage.local` on scan completion (or manually with a custom label), compare folder size growth over time (`+`/`-`/`New`/`Removed`), and export historical snapshots by [@ledihildawan](https://github.com/ledihildawan) in [50cf851](https://github.com/ledihildawan/gdrive-size-crawler/commit/50cf851)
+- **Offline Export & `includeAncestors` Option (`src/lib/export.ts`):** Shared export builder allowing CSV/JSON downloads directly from `browser.storage.local` even when the Google Drive tab is inactive or closed, with an option to include ancestor breadcrumb folders by [@ledihildawan](https://github.com/ledihildawan) in [50cf851](https://github.com/ledihildawan/gdrive-size-crawler/commit/50cf851)
 
 ## [0.2.0] - 2026-12-31
 
 ### Added
-- **Desktop Notifications (`chrome.notifications`):** Notify when a Drive scan completes, with a toggle in Side Panel settings and click-to-focus Drive tab support by @ledihildawan in [3335ca3](https://github.com/ledihildawan/gdrive-size-crawler/commit/3335ca3)
+- **Desktop Notifications (`chrome.notifications`):** Notify when a Drive scan completes, with a toggle in Side Panel settings and click-to-focus Drive tab support by [@ledihildawan](https://github.com/ledihildawan) in [3335ca3](https://github.com/ledihildawan/gdrive-size-crawler/commit/3335ca3)
 
 ## [0.1.0] - 2026-12-31
 
