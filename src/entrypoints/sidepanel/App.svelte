@@ -23,6 +23,7 @@
   } from '../../lib/utils';
   import FolderTreeView from './FolderTreeView.svelte';
   import HistoryPanel from './HistoryPanel.svelte';
+  import HugeIcon from './HugeIcon.svelte';
 
   type SortKey = 'subtree' | 'direct' | 'name' | 'status';
 
@@ -363,7 +364,8 @@
         disabled={busy || !isDriveConnected}
         onclick={() => sendCommand({ type: 'STOP' })}
       >
-        Pause
+        <HugeIcon name="pause" size={14} />
+        <span>Pause</span>
       </button>
     {:else}
       <button
@@ -371,7 +373,8 @@
         disabled={busy || !isDriveConnected}
         onclick={() => sendCommand({ type: 'START' })}
       >
-        Start Scan
+        <HugeIcon name="play" size={14} />
+        <span>Start Scan</span>
       </button>
     {/if}
 
@@ -381,7 +384,8 @@
         disabled={busy || !isDriveConnected}
         onclick={() => sendCommand({ type: 'SKIP' })}
       >
-        Skip Wait
+        <HugeIcon name="next" size={14} />
+        <span>Skip</span>
       </button>
     {/if}
 
@@ -400,7 +404,7 @@
       title="Crawler settings & rescan by URL"
       aria-label="Toggle settings"
     >
-      ⚙
+      <HugeIcon name="settings" size={15} />
     </button>
   </section>
 
@@ -627,8 +631,9 @@
                     disabled={!isDriveConnected}
                     onclick={() => sendCommand({ type: 'RESCAN', urlOrId: folder.id })}
                     title="Rescan this folder"
+                    aria-label="Rescan this folder"
                   >
-                    ↻
+                    <HugeIcon name="refresh" size={12} />
                   </button>
                 </div>
               </div>
@@ -679,16 +684,18 @@
                 disabled={busy || !isDriveConnected || item.rank === 1}
                 onclick={() => sendCommand({ type: 'QUEUE_PRIORITIZE', id: item.id })}
                 title="Move to top of queue"
+                aria-label="Move to top of queue"
               >
-                ↑
+                <HugeIcon name="arrow-up" size={12} />
               </button>
               <button
                 class="btn-mini"
                 disabled={busy || !isDriveConnected}
                 onclick={() => sendCommand({ type: 'QUEUE_REMOVE', id: item.id })}
                 title="Remove from queue"
+                aria-label="Remove from queue"
               >
-                ×
+                <HugeIcon name="cancel" size={12} />
               </button>
             </div>
           </div>
@@ -727,14 +734,16 @@
         disabled={busy || (uiState?.folders.length ?? 0) === 0}
         onclick={() => handleExport('csv')}
       >
-        Export CSV
+        <HugeIcon name="download" size={14} />
+        <span>Export CSV</span>
       </button>
       <button
         class="btn btn-secondary flex-1"
         disabled={busy || (uiState?.folders.length ?? 0) === 0}
         onclick={() => handleExport('json')}
       >
-        Export JSON
+        <HugeIcon name="download" size={14} />
+        <span>Export JSON</span>
       </button>
     </div>
   </footer>
@@ -914,6 +923,7 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
+    gap: 6px;
     border: 1px solid transparent;
     border-radius: var(--radius-sm);
     padding: 0 12px;
@@ -1311,10 +1321,13 @@
   }
 
   .btn-mini {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     border: 1px solid var(--border);
     background: var(--bg);
     border-radius: 4px;
-    padding: 1px 6px;
+    padding: 3px 5px;
     font-size: 11px;
     cursor: pointer;
     color: var(--text-secondary);

@@ -15,6 +15,7 @@
     type ScanSnapshot,
   } from '../../lib/types';
   import { downloadFile, SizeCodec } from '../../lib/utils';
+  import HugeIcon from './HugeIcon.svelte';
 
   let {
     accountKey,
@@ -313,8 +314,9 @@
                 class="btn-mini"
                 onclick={() => handleDeleteSnapshot(snap.id)}
                 title="Delete snapshot"
+                aria-label="Delete snapshot"
               >
-                ×
+                <HugeIcon name="cancel" size={12} />
               </button>
             </div>
           </div>

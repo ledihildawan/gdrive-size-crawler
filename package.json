@@ -21,6 +21,7 @@
   },
   "devDependencies": {
     "@changesets/cli": "^3.2.0",
+    "@iconify-json/hugeicons": "^1.2.37",
     "@tsconfig/svelte": "^5.0.8",
     "@wxt-dev/module-svelte": "^2.0.4",
     "svelte": "^5.53.7",

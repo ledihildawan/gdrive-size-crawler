@@ -38,6 +38,7 @@ Always run `pnpm check` and `pnpm build` after code changes before committing.
 ## Coding Conventions
 
 - **Svelte 5 Runes:** Use `$state`, `$derived`, `$effect`, `onclick={...}`, and `class={{ ... }}` or array class syntax. Do not use deprecated Svelte 4 syntax (`on:click`, `class:` directives, legacy `export let`).
+- **Icons (Hugeicons):** Always use **Hugeicons** (`@iconify-json/hugeicons` via `src/entrypoints/sidepanel/HugeIcon.svelte`) for all UI icons — never raw Unicode symbols (`⚙`, `↻`, `↑`, `×`, `▸`, `▾`) or emojis.
 - **Strict TypeScript:** `.wxt/tsconfig.json` enables `noUncheckedIndexedAccess`. Guard array/regex match indexing (`match?.[1]`, `arr[i] ?? ...`) rather than using non-null assertions unless guaranteed.
 - **Extension Boundaries:**
   - Keep all Google Drive DOM queries and selectors isolated inside `src/lib/drive-dom.ts`.

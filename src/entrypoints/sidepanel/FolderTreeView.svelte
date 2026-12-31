@@ -1,5 +1,6 @@
 <script lang="ts">
   import { NodeStatus, type UiFolderRow } from '../../lib/types';
+  import HugeIcon from './HugeIcon.svelte';
 
   type SortKey = 'subtree' | 'direct' | 'name' | 'status';
 
@@ -148,10 +149,15 @@
             onclick={() => toggleExpand(row.folder.id)}
             aria-label={row.expanded ? 'Collapse folder' : 'Expand folder'}
           >
-            {row.expanded ? '▾' : '▸'}
+            <HugeIcon
+              name={row.expanded ? 'chevron-down' : 'chevron-right'}
+              size={13}
+            />
           </button>
         {:else}
-          <span class="chevron-spacer">•</span>
+          <span class="chevron-spacer">
+            <HugeIcon name="folder" size={12} />
+          </span>
         {/if}
 
         <div class="folder-main">
@@ -186,8 +192,9 @@
               disabled={!isDriveConnected}
               onclick={() => onRescan(row.folder.id)}
               title="Rescan this folder"
+              aria-label="Rescan this folder"
             >
-              ↻
+              <HugeIcon name="refresh" size={12} />
             </button>
           </div>
         </div>
@@ -297,8 +304,9 @@
   .chevron-spacer {
     width: 16px;
     flex-shrink: 0;
-    text-align: center;
-    font-size: 12px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     color: var(--text-muted);
   }
 
@@ -378,10 +386,13 @@
   }
 
   .btn-mini {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     border: 1px solid var(--border);
     background: var(--bg);
     border-radius: 4px;
-    padding: 1px 6px;
+    padding: 3px 5px;
     font-size: 11px;
     cursor: pointer;
     color: var(--text-secondary);
