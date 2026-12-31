@@ -140,18 +140,26 @@
     const scannedBytes = (uiState?.folders ?? [])
       .filter((f) => f.scope === DriveScope.MY_DRIVE)
       .reduce((sum, f) => sum + f.rawBytes, 0);
-    const scannedOfUsedPct =
-      q.usedBytes > 0
-        ? Math.min(100, (scannedBytes / q.usedBytes) * 100)
+    const unscannedBytes = Math.max(0, q.usedBytes - scannedBytes);
+    const freeBytes = Math.max(0, q.totalBytes - q.usedBytes);
+    const usedTotalPct =
+      q.totalBytes > 0 ? Math.min(100, (q.usedBytes / q.totalBytes) * 100) : 0;
+    const scannedBarPct =
+      q.totalBytes > 0 && scannedBytes > 0
+        ? Math.min(
+            usedTotalPct,
+            Math.max(1.5, (scannedBytes / q.totalBytes) * 100),
+          )
         : 0;
+    const unscannedBarPct = Math.max(0, usedTotalPct - scannedBarPct);
     return {
       ...q,
       pct,
+      scannedBarPct,
+      unscannedBarPct,
       scannedText: SizeCodec.humanize(scannedBytes),
-      scannedOfUsedLabel:
-        scannedBytes > 0 && scannedOfUsedPct < 0.1
-          ? '<0.1%'
-          : `${scannedOfUsedPct.toFixed(1)}%`,
+      unscannedText: SizeCodec.humanize(unscannedBytes),
+      freeText: SizeCodec.humanize(freeBytes),
     };
   });
 
@@ -706,7 +714,7 @@
   {#if quotaInfo}
     <div
       class="quota-strip"
-      title={`Account storage: ${quotaInfo.usedText} used of ${quotaInfo.totalText} · My Drive scanned: ${quotaInfo.scannedText}`}
+      title={`Scanned: ${quotaInfo.scannedText} · Unscanned/Other: ${quotaInfo.unscannedText} · Free: ${quotaInfo.freeText}`}
     >
       <div class="quota-row">
         <span class="quota-lbl">Drive Storage</span>
@@ -715,14 +723,38 @@
         </span>
       </div>
       {#if quotaInfo.totalBytes > 0}
-        <div class="quota-track" role="progressbar" aria-valuenow={quotaInfo.pct} aria-valuemin={0} aria-valuemax={100}>
-          <div class="quota-fill" style={`width:${quotaInfo.pct}%`}></div>
+        <div
+          class="quota-track"
+          role="progressbar"
+          aria-valuenow={quotaInfo.pct}
+          aria-valuemin={0}
+          aria-valuemax={100}
+        >
+          {#if quotaInfo.scannedBarPct > 0}
+            <div
+              class="quota-fill"
+              style={`width:${quotaInfo.scannedBarPct}%`}
+            ></div>
+          {/if}
+          {#if quotaInfo.unscannedBarPct > 0}
+            <div
+              class="quota-unscanned"
+              style={`width:${quotaInfo.unscannedBarPct}%`}
+            ></div>
+          {/if}
         </div>
       {/if}
-      <div class="quota-sub">
-        <span>My Drive scanned: {quotaInfo.scannedText}</span>
-        {#if quotaInfo.usedBytes > 0}
-          <span>{quotaInfo.scannedOfUsedLabel} of {quotaInfo.usedText} used</span>
+      <div class="quota-legend">
+        <span class="legend-item">
+          <span class="legend-dot legend-scanned"></span>
+          Scanned {quotaInfo.scannedText}
+        </span>
+        <span class="legend-item">
+          <span class="legend-dot legend-unscanned"></span>
+          Unscanned/Other {quotaInfo.unscannedText}
+        </span>
+        {#if quotaInfo.totalBytes > 0}
+          <span class="legend-item">Free {quotaInfo.freeText}</span>
         {/if}
       </div>
     </div>
@@ -1452,7 +1484,9 @@
     font-variant-numeric: tabular-nums;
   }
   .quota-track {
-    height: 4px;
+    display: flex;
+    gap: 1px;
+    height: 5px;
     border-radius: 999px;
     background: var(--border);
     overflow: hidden;
@@ -1462,18 +1496,45 @@
     --c: 0.2;
     --h: 258;
     height: 100%;
-    border-radius: 999px;
     background: var(--evenlch);
     transition: width 0.2s ease;
   }
-  .quota-sub {
+  .quota-unscanned {
+    height: 100%;
+    background: var(--text-muted);
+    opacity: 0.45;
+    transition: width 0.2s ease;
+  }
+  .quota-legend {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 8px;
+    gap: 6px 10px;
     font-size: var(--text-xs);
     color: var(--text-muted);
     font-variant-numeric: tabular-nums;
+  }
+  .legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .legend-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 999px;
+    flex-shrink: 0;
+  }
+  .legend-scanned {
+    --l: var(--primary-l);
+    --c: 0.2;
+    --h: 258;
+    background: var(--evenlch);
+  }
+  .legend-unscanned {
+    background: var(--text-muted);
+    opacity: 0.55;
   }
 
   .toolbar {

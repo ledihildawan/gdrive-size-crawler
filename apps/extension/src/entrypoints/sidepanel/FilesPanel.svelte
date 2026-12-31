@@ -96,6 +96,19 @@
     if (!total || total <= 0) return 0;
     return Math.min(100, Math.max(1, Math.round((bytes / total) * 100)));
   };
+
+  const CATEGORY_COLOR_VARS: Record<FileCategory, string> = {
+    [FileCategory.VIDEO]: '--h: 22; --c: 0.19;',
+    [FileCategory.IMAGE]: '--h: 325; --c: 0.18;',
+    [FileCategory.AUDIO]: '--h: 290; --c: 0.18;',
+    [FileCategory.ARCHIVE]: '--h: 65; --c: 0.18;',
+    [FileCategory.DOCUMENT]: '--h: 258; --c: 0.19;',
+    [FileCategory.CODE]: '--h: 155; --c: 0.18;',
+    [FileCategory.OTHER]: '--h: 240; --c: 0.04;',
+  };
+
+  const categoryStyle = (category: FileCategory): string =>
+    CATEGORY_COLOR_VARS[category] ?? CATEGORY_COLOR_VARS[FileCategory.OTHER];
 </script>
 
 <div class="files-panel">
@@ -116,6 +129,33 @@
     </div>
   {:else}
     {#if result.categories.length > 0}
+      {#if result.totalBytes > 0}
+        <div
+          class="cat-bar"
+          role="img"
+          aria-label="Storage breakdown by file category"
+        >
+          {#each result.categories as cat (cat.category)}
+            <button
+              type="button"
+              class={{
+                'cat-seg': true,
+                dimmed:
+                  selectedCategory !== 'all' &&
+                  selectedCategory !== cat.category,
+              }}
+              style={`flex-grow:${Math.max(1, cat.bytes)}; ${categoryStyle(cat.category)}`}
+              onclick={() =>
+                selectCategory(
+                  selectedCategory === cat.category ? 'all' : cat.category,
+                )}
+              title={`${formatCategoryLabel(cat.category)}: ${SizeCodec.humanize(cat.bytes)} (${pct(cat.bytes, result.totalBytes)}%)`}
+              aria-label={`Filter ${formatCategoryLabel(cat.category)}`}
+            ></button>
+          {/each}
+        </div>
+      {/if}
+
       <div class="cat-list" role="group" aria-label="File categories">
         <button
           class={{ 'cat-pill': true, active: selectedCategory === 'all' }}
@@ -133,6 +173,7 @@
             onclick={() => selectCategory(cat.category)}
             title={`${cat.count} files · ${SizeCodec.humanize(cat.bytes)} (${pct(cat.bytes, result.totalBytes)}% of scanned)`}
           >
+            <span class="cat-dot" style={categoryStyle(cat.category)}></span>
             <span>{formatCategoryLabel(cat.category)}</span>
             <span class="cat-meta">
               {cat.count} · {SizeCodec.humanize(cat.bytes)}
@@ -222,6 +263,43 @@
     background: var(--surface);
     color: var(--text);
     font-size: var(--text-sm);
+  }
+
+  .cat-bar {
+    display: flex;
+    gap: 2px;
+    height: 6px;
+    border-radius: 999px;
+    overflow: hidden;
+    background: var(--surface-alt);
+  }
+
+  .cat-seg {
+    --l: 0.62;
+    min-width: 6px;
+    height: 100%;
+    padding: 0;
+    border: none;
+    background: var(--evenlch);
+    cursor: pointer;
+    transition: opacity 0.15s ease, filter 0.15s ease;
+  }
+
+  .cat-seg:hover {
+    filter: brightness(1.08);
+  }
+
+  .cat-seg.dimmed {
+    opacity: 0.3;
+  }
+
+  .cat-dot {
+    --l: 0.62;
+    width: 7px;
+    height: 7px;
+    border-radius: 999px;
+    background: var(--evenlch);
+    flex-shrink: 0;
   }
 
   .cat-list,
