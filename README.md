@@ -97,4 +97,5 @@ If this extension saves you time managing your Google Drive storage, consider su
 
 - **Star the repository** on GitHub to help others discover it.
 - **Report issues or suggest features** via [GitHub Issues](https://github.com/ledihildawan/gdrive-size-crawler/issues).
-- **Sponsor or donate:** [GitHub Sponsors](https://github.com/sponsors/ledihildawan) · [Saweria](https://saweria.co/ledihildawan)
+- **Donate:** [PayPal.me](https://paypal.me/ch1month) · [Saweria](https://saweria.co/ledihildawan)
+- **USDT (Tron / TRC20):** `TBKw2cAW5981pKDUVHjEXeP1JN3THAg3uF`
