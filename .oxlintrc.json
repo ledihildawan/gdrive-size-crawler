@@ -1,0 +1,25 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "env": {
+    "browser": true,
+    "es2024": true
+  },
+  "globals": {
+    "browser": "readonly",
+    "chrome": "readonly",
+    "defineBackground": "readonly",
+    "defineContentScript": "readonly",
+    "__APP_VERSION__": "readonly"
+  },
+  "ignorePatterns": [
+    "**/node_modules/**",
+    "**/.output/**",
+    "**/.wxt/**",
+    "**/.turbo/**",
+    "**/dist/**"
+  ],
+  "rules": {
+    "no-unused-vars": "warn",
+    "no-console": "off"
+  }
+}
