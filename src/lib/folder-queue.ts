@@ -53,6 +53,18 @@ export class FolderQueue {
     return true;
   }
 
+  prioritize(id: string, strategy: Strategy = Strategy.BFS): boolean {
+    if (!this.#seen.has(id)) return false;
+    this.remove(id);
+    this.#seen.add(id);
+    if (strategy === Strategy.DFS) {
+      this.#items.push(id);
+    } else {
+      this.#items.unshift(id);
+    }
+    return true;
+  }
+
   positionMap(strategy: Strategy = Strategy.BFS): Map<string, number> {
     const positions = new Map<string, number>();
     let rank = 1;

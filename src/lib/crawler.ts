@@ -225,6 +225,7 @@ export class DriveCrawler {
         return {
           id: node.id,
           name: node.name,
+          parentId: node.parentId,
           path,
           url: node.url,
           status: node.status,
@@ -617,6 +618,26 @@ export class DriveCrawler {
       this.#emitState();
     }
 
+    return true;
+  }
+
+  removeFromQueue(id: string): boolean {
+    const removed = this.#queue.remove(id);
+    if (!removed) return false;
+    this.#dirty = true;
+    const node = this.#tree.get(id);
+    this.#lastNotice = `Removed from queue: ${node?.name || id}`;
+    this.#emitState();
+    return true;
+  }
+
+  prioritizeInQueue(id: string): boolean {
+    const prioritized = this.#queue.prioritize(id, this.#strategy);
+    if (!prioritized) return false;
+    this.#dirty = true;
+    const node = this.#tree.get(id);
+    this.#lastNotice = `Moved to top of queue: ${node?.name || id}`;
+    this.#emitState();
     return true;
   }
 
