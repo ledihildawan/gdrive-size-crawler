@@ -1,3 +1,5 @@
+import { DriveScope } from './types';
+
 export const hashText = (input: string): string => {
   let hash = 0x811c9dc5;
   for (let i = 0; i < input.length; i++) {
@@ -59,6 +61,45 @@ export const extractAccountKey = (url: string | null | undefined): string => {
 export const formatAccountLabel = (accountKey: string): string => {
   const match = accountKey.match(/^u(\d+)$/);
   return match?.[1] ? `u/${match[1]}` : accountKey;
+};
+
+const SHARED_WITH_ME_RE =
+  /^(shared with me|dibagikan kepada saya|partag[eé]s avec moi|compartidos? conmigo|para m[ií]|f[üu]r mich freigegeben|condivisi con me|compartilhados comigo|доступные мне|共有アイテム|与我共享|與我共用|공유 문서함|تمت مشاركتها معي)$/i;
+
+const SHARED_DRIVES_RE =
+  /^(shared drives|drive bersama|drives partag[eé]s|unidades compartidas|geteilte ablagen|drive condivisi|drives compartilhados|общие диски|共有ドライブ|共享云端硬盘|共用雲端硬碟|공유 드라이브)$/i;
+
+const MY_DRIVE_RE =
+  /^(my drive|drive saya|mon drive|mi unidad|meine ablage|il mio drive|meu drive|мой диск|マイドライブ|我的云端硬盘|我的雲端硬碟|내 드라이브|ملفاتي)$/i;
+
+export const inferScopeFromRootName = (
+  name: string | null | undefined,
+): DriveScope | null => {
+  const trimmed = name?.trim();
+  if (!trimmed) return null;
+  if (SHARED_WITH_ME_RE.test(trimmed)) return DriveScope.SHARED_WITH_ME;
+  if (SHARED_DRIVES_RE.test(trimmed)) return DriveScope.SHARED_DRIVES;
+  if (MY_DRIVE_RE.test(trimmed)) return DriveScope.MY_DRIVE;
+  return null;
+};
+
+export const inferScopeFromPath = (
+  path: string | null | undefined,
+): DriveScope => {
+  if (!path) return DriveScope.OTHER;
+  const firstSegment = path
+    .replace(/^\/\s*>\s*/, '')
+    .split('>')
+    .map((p) => p.trim())
+    .find(Boolean);
+  return inferScopeFromRootName(firstSegment) ?? DriveScope.OTHER;
+};
+
+export const formatScopeLabel = (scope: DriveScope): string => {
+  if (scope === DriveScope.MY_DRIVE) return 'My Drive';
+  if (scope === DriveScope.SHARED_WITH_ME) return 'Shared';
+  if (scope === DriveScope.SHARED_DRIVES) return 'Shared Drives';
+  return 'Other';
 };
 
 const DIGIT_RANGES: ReadonlyArray<[number, number]> = [

@@ -19,6 +19,7 @@ import {
   SCHEMA_VERSION,
   Strategy,
   type CrawlerUiState,
+  type DriveScope,
   type FolderNode,
   type UiFolderRow,
   type UiQueueItem,
@@ -121,9 +122,18 @@ export class DriveCrawler {
     name: string,
     parentId: string,
     path: string,
+    scope: DriveScope,
   ): boolean {
     const url = DriveDOM.buildUrl(id);
-    this.#tree.upsert({ id, name, parentId, path, url, source: NodeSource.SCAN });
+    this.#tree.upsert({
+      id,
+      name,
+      parentId,
+      path,
+      url,
+      source: NodeSource.SCAN,
+      scope,
+    });
     if (id === parentId || this.#visitedIds.has(id) || this.#nextFolderId === id) {
       return false;
     }
@@ -243,6 +253,7 @@ export class DriveCrawler {
           url: node.url,
           status: node.status,
           source: node.source,
+          scope: node.scope,
           displayStatus,
           itemsCount: Math.max(node.itemCount, node.items.size),
           rawBytes: node.bytesTotal,
@@ -329,14 +340,16 @@ export class DriveCrawler {
       path: domPath,
       segments,
     } = DriveDOM.readBreadcrumb();
+    const detectedScope = DriveDOM.detectScope(cleanUrl, segments);
 
-    this.#tree.ingestBreadcrumb(segments, folderId);
+    this.#tree.ingestBreadcrumb(segments, folderId, detectedScope);
     const node = this.#tree.upsert({
       id: folderId,
       name: titleName,
       path: domPath,
       url: cleanUrl,
       source: NodeSource.VISITED,
+      scope: detectedScope,
     });
 
     let notice = '';
@@ -387,6 +400,7 @@ export class DriveCrawler {
           folder.name,
           folderId,
           `${domPath} > ${folder.name}`,
+          node.scope,
         )
       ) {
         addedFolders++;

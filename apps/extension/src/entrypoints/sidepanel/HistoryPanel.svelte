@@ -14,7 +14,7 @@
     type CrawlerUiState,
     type ScanSnapshot,
   } from '../../lib/types';
-  import { downloadFile, SizeCodec } from '../../lib/utils';
+  import { downloadFile, inferScopeFromPath, SizeCodec } from '../../lib/utils';
   import HugeIcon from './HugeIcon.svelte';
 
   let {
@@ -113,6 +113,7 @@
         url: '',
         source: 'scan',
         status: f.status,
+        scope: inferScopeFromPath(f.path),
         uniqueItems: f.itemsCount,
         directSize: SizeCodec.humanize(f.rawBytes),
         subtreeSize: SizeCodec.humanize(f.subtreeBytes),
