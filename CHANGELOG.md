@@ -10,6 +10,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Planned
 - **Dashboard & Storage Charts (Treemap / Bar Chart):** Full-page Dashboard with *Top Space Hogs* visualizations to spot the largest storage consumers at a glance.
 
+## [0.6.1] - 2026-12-31
+
+### Fixed
+- **Memory-Light Double Counting (`src/lib/crawler.ts`, `src/lib/folder-tree.ts`):** Skipped redundant DOM row scanning and `recordFile()` calls on already-completed (`DONE` / visited) folders, and preserved per-node `items` during `serialize()` for in-progress folders even when Memory-Light is enabled by [@ledihildawan](https://github.com/ledihildawan) in [ef8f4ca](https://github.com/ledihildawan/gdrive-size-crawler/commit/ef8f4ca)
+- **Rescan URL Navigation (`src/lib/crawler.ts`, `src/lib/utils.ts`):** Navigated immediately to the target folder URL when rescanning from `IDLE`/`HALTED` even if Auto Next Folder is disabled, reset `#lastFolderId` when rescanning the currently open folder, and added `/shared-with-me` and `/shared-drives` URL parsing to `extractFolderId()` by [@ledihildawan](https://github.com/ledihildawan) in [ef8f4ca](https://github.com/ledihildawan/gdrive-size-crawler/commit/ef8f4ca)
+
 ## [0.6.0] - 2026-12-31
 
 ### Added
@@ -70,7 +76,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Progress Persistence & Export:** Automatic state persistence via `chrome.storage.local` and one-click **CSV** / **JSON** report downloads.
 - **Engineering & Release Infrastructure:** GitHub Actions CI, Changesets versioning, tag-driven GitHub Releases, and `AGENTS.md` guidelines.
 
-[Unreleased]: https://github.com/ledihildawan/gdrive-size-crawler/compare/v0.6.0...HEAD
+[Unreleased]: https://github.com/ledihildawan/gdrive-size-crawler/compare/v0.6.1...HEAD
+[0.6.1]: https://github.com/ledihildawan/gdrive-size-crawler/compare/v0.6.0...v0.6.1
 [0.6.0]: https://github.com/ledihildawan/gdrive-size-crawler/compare/v0.5.2...v0.6.0
 [0.5.2]: https://github.com/ledihildawan/gdrive-size-crawler/compare/v0.5.1...v0.5.2
 [0.5.1]: https://github.com/ledihildawan/gdrive-size-crawler/compare/v0.5.0...v0.5.1
