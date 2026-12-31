@@ -10,6 +10,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Planned
 - **Dashboard & Storage Charts (Treemap / Bar Chart):** Full-page Dashboard with *Top Space Hogs* visualizations to spot the largest storage consumers at a glance.
 
+## [0.9.1] - 2027-01-01
+
+Enforces a 12px minimum font floor, adds in-tab SPA folder/file navigation, skips Drive shortcut rows during scans, and unifies Light/Dark tokens with Evenlab.
+
+### Changed
+- **Readable 12px Font Floor & Evenlab Theme (`src/entrypoints/sidepanel/app.css`, `App.svelte`, `FolderTreeView.svelte`, `HistoryPanel.svelte`):** Raised `--text-xs` to a `12px` (`0.75rem`) floor, replaced all `10px`/`11px` hardcoded font sizes across components, and unified Light/Dark surfaces, status badges, and action buttons with Evenlab `--l`/`--c`/`--h` tokens by [@ledihildawan](https://github.com/ledihildawan) in [a63a47a](https://github.com/ledihildawan/gdrive-size-crawler/commit/a63a47a)
+- **Background Drive Tab Detection & In-Tab Navigation (`App.svelte`, `content.ts`, `drive-dom.ts`, `utils.ts`, `FilesPanel.svelte`):** Added a **Focus Drive Tab** action in offline viewer mode when a Drive tab is open in the background, routed folder links via SPA `history.pushState` (`NAVIGATE`) without refreshing, and opened file links in the active tab with `?authuser` support by [@ledihildawan](https://github.com/ledihildawan) in [a63a47a](https://github.com/ledihildawan/gdrive-size-crawler/commit/a63a47a)
+
+### Fixed
+- **Shortcut Row Filtering & File-Viewer Guard (`src/lib/drive-dom.ts`, `src/lib/crawler.ts`):** Added multilingual `DriveDOM.isShortcutRow()` to skip Drive shortcut rows (`Pintasan`, `Shortcut`, etc.) during scans, and guarded `tick()` with `DriveDOM.isDriveFolderView()` so opening `/file/d/.../view` never overwrites `root` folder metadata by [@ledihildawan](https://github.com/ledihildawan) in [a63a47a](https://github.com/ledihildawan/gdrive-size-crawler/commit/a63a47a)
+
 ## [0.9.0] - 2026-12-31
 
 Adds an Evenlab multi-category stacked storage bar to the **Files** tab and upgrades the **Drive Storage** bar with a 3-layer `Scanned` / `Unscanned/Other` / `Free` breakdown.
@@ -122,7 +133,8 @@ Adds Chrome desktop notifications when a Google Drive scan queue finishes.
 - **Progress Persistence & Export:** Automatic state persistence via `chrome.storage.local` and one-click **CSV** / **JSON** report downloads.
 - **Engineering & Release Infrastructure:** GitHub Actions CI, Changesets versioning, tag-driven GitHub Releases, and `AGENTS.md` guidelines.
 
-[Unreleased]: https://github.com/ledihildawan/gdrive-size-crawler/compare/v0.9.0...HEAD
+[Unreleased]: https://github.com/ledihildawan/gdrive-size-crawler/compare/v0.9.1...HEAD
+[0.9.1]: https://github.com/ledihildawan/gdrive-size-crawler/compare/v0.9.0...v0.9.1
 [0.9.0]: https://github.com/ledihildawan/gdrive-size-crawler/compare/v0.8.0...v0.9.0
 [0.8.0]: https://github.com/ledihildawan/gdrive-size-crawler/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/ledihildawan/gdrive-size-crawler/compare/v0.6.1...v0.7.0
