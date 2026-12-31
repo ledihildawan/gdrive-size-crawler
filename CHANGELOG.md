@@ -12,17 +12,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [0.7.0] - 2026-12-31
 
+Adds an extension-origin IndexedDB file catalog with extension/category classification and a new **Files** tab in the Side Panel.
+
 ### Added
 - **IndexedDB File Catalog & Extension Categorization (`src/lib/file-catalog.ts`, `src/lib/drive-dom.ts`, `src/lib/crawler.ts`, `src/entrypoints/background.ts`):** Extracted file names and extensions during Drive row scans, classified files into `video`, `image`, `audio`, `archive`, `document`, `code`, and `other`, and synced batches to an extension-origin IndexedDB store isolated per `accountKey` by [@ledihildawan](https://github.com/ledihildawan) in [2de3d4c](https://github.com/ledihildawan/gdrive-size-crawler/commit/2de3d4c)
 - **Side Panel `Files` Tab (`src/entrypoints/sidepanel/FilesPanel.svelte`, `src/entrypoints/sidepanel/App.svelte`):** Added a `Files` tab with category size breakdowns, top extension filter chips, filename/extension search, scope filtering, and largest-first paginated file listings by [@ledihildawan](https://github.com/ledihildawan) in [2de3d4c](https://github.com/ledihildawan/gdrive-size-crawler/commit/2de3d4c)
 
 ## [0.6.1] - 2026-12-31
 
+Fixes folder size double-counting in Memory-Light mode and ensures Rescan immediately navigates to the target folder URL.
+
 ### Fixed
 - **Memory-Light Double Counting (`src/lib/crawler.ts`, `src/lib/folder-tree.ts`):** Skipped redundant DOM row scanning and `recordFile()` calls on already-completed (`DONE` / visited) folders, and preserved per-node `items` during `serialize()` for in-progress folders even when Memory-Light is enabled by [@ledihildawan](https://github.com/ledihildawan) in [ef8f4ca](https://github.com/ledihildawan/gdrive-size-crawler/commit/ef8f4ca)
 - **Rescan URL Navigation (`src/lib/crawler.ts`, `src/lib/utils.ts`):** Navigated immediately to the target folder URL when rescanning from `IDLE`/`HALTED` even if Auto Next Folder is disabled, reset `#lastFolderId` when rescanning the currently open folder, and added `/shared-with-me` and `/shared-drives` URL parsing to `extractFolderId()` by [@ledihildawan](https://github.com/ledihildawan) in [ef8f4ca](https://github.com/ledihildawan/gdrive-size-crawler/commit/ef8f4ca)
 
 ## [0.6.0] - 2026-12-31
+
+Separates My Drive, Shared with me, and Shared Drives across scanning, filtering, and exports, and refines select controls with Hugeicons.
 
 ### Added
 - **Drive Scope Separation (`src/lib/drive-dom.ts`, `src/lib/folder-tree.ts`, `src/entrypoints/sidepanel/App.svelte`):** Separated `My Drive`, `Shared with me`, and `Shared Drives` across URL location parsing, multilingual breadcrumb detection, folder tree persistence, Side Panel scope filter & summary, and scoped CSV/JSON exports by [@ledihildawan](https://github.com/ledihildawan) in [a0c3de5](https://github.com/ledihildawan/gdrive-size-crawler/commit/a0c3de5)
@@ -31,6 +37,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Hugeicons Dropdown & Checkmark (`src/entrypoints/sidepanel/app.css`):** Styled `select::picker-icon` (`arrow-down-01`) and `select option::checkmark` (`tick-02`) with Hugeicons SVG masks inheriting `currentColor` by [@ledihildawan](https://github.com/ledihildawan) in [3f74040](https://github.com/ledihildawan/gdrive-size-crawler/commit/3f74040)
 
 ## [0.5.2] - 2026-12-31
+
+Migrates the project to a Turborepo + Oxlint monorepo, optimizes Memory-Light lifecycle management, and refines branding and accessibility.
 
 ### Changed
 - **Monorepo & Tooling (`turbo.json`, `.oxlintrc.json`, `pnpm-workspace.yaml`):** Migrated the extension to `apps/extension/` under pnpm workspaces + Turborepo v2 (`ui: "tui"`, granular `inputs`) and added **Oxlint** (`typescript`, `unicorn`, `oxc`, `import` plugins) across CI and Release pipelines by [@ledihildawan](https://github.com/ledihildawan) in [1a48e3e](https://github.com/ledihildawan/gdrive-size-crawler/commit/1a48e3e)
@@ -42,6 +50,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [0.5.1] - 2026-12-31
 
+Refines the Side Panel UI with Google Sans Variable fluid typography, Hugeicons, custom extension icons, and responsive container queries.
+
 ### Changed
 - **Side Panel UI & Typography (`src/entrypoints/sidepanel/`):** Refined light/dark surface tokens, streamlined above-the-fold hierarchy (single-row metric strip, Rescan URL moved to Settings, parent-only paths), capped long lists (50 items) with summary + Show more controls, and adopted self-hosted **Google Sans Variable** (`@fontsource-variable/google-sans`) with fluid `clamp()` typescale and modern `@container` range queries (`width <= 340px`, `width >= 480px`) by [@ledihildawan](https://github.com/ledihildawan) in [a499f3f](https://github.com/ledihildawan/gdrive-size-crawler/commit/a499f3f)
 - **Hugeicons & Custom Branding (`HugeIcon.svelte`, `public/icon.svg`, `public/icon/*.png`):** Replaced all raw Unicode/text symbols with **Hugeicons** (`@iconify-json/hugeicons`) and replaced default starter icons with custom Drive Folder Size squircle SVG/PNG icons by [@ledihildawan](https://github.com/ledihildawan) in [bc6fdb6](https://github.com/ledihildawan/gdrive-size-crawler/commit/bc6fdb6)
@@ -51,10 +61,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [0.5.0] - 2026-12-31
 
+Adds multi-account profile isolation (`/u/0`, `/u/1`, etc.) with automatic legacy data migration and an offline account switcher.
+
 ### Added
 - **Multi-Account Support (`src/lib/storage.ts`, `src/lib/utils.ts`, `src/entrypoints/sidepanel/App.svelte`):** Isolated crawl state, UI state, and snapshot history per Google Drive account profile (`/u/0`, `/u/1`, etc.), with automatic migration of legacy single-account data to `u0` and an offline account switcher by [@ledihildawan](https://github.com/ledihildawan) in [17d54de](https://github.com/ledihildawan/gdrive-size-crawler/commit/17d54de)
 
 ## [0.4.0] - 2026-12-31
+
+Adds an interactive expand/collapse Folder Tree view and an interactive Queue Manager (Move to Top and Remove) in the Side Panel.
 
 ### Added
 - **Interactive Folder Tree (`src/entrypoints/sidepanel/FolderTreeView.svelte`):** Parent-child hierarchical tree view with expand/collapse per folder, Expand/Collapse All, Tree/List view toggle, per-level sorting, and ancestor-aware search by [@ledihildawan](https://github.com/ledihildawan) in [4aa5ce9](https://github.com/ledihildawan/gdrive-size-crawler/commit/4aa5ce9)
@@ -62,11 +76,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [0.3.0] - 2026-12-31
 
+Adds dated scan snapshots with growth comparison history and offline CSV/JSON export directly from `browser.storage.local`.
+
 ### Added
 - **Scan Snapshots & History (`src/entrypoints/sidepanel/HistoryPanel.svelte`):** Automatically save dated scan snapshots in `chrome.storage.local` on scan completion (or manually with a custom label), compare folder size growth over time (`+`/`-`/`New`/`Removed`), and export historical snapshots by [@ledihildawan](https://github.com/ledihildawan) in [50cf851](https://github.com/ledihildawan/gdrive-size-crawler/commit/50cf851)
 - **Offline Export & `includeAncestors` Option (`src/lib/export.ts`):** Shared export builder allowing CSV/JSON downloads directly from `browser.storage.local` even when the Google Drive tab is inactive or closed, with an option to include ancestor breadcrumb folders by [@ledihildawan](https://github.com/ledihildawan) in [50cf851](https://github.com/ledihildawan/gdrive-size-crawler/commit/50cf851)
 
 ## [0.2.0] - 2026-12-31
+
+Adds Chrome desktop notifications when a Google Drive scan queue finishes.
 
 ### Added
 - **Desktop Notifications (`chrome.notifications`):** Notify when a Drive scan completes, with a toggle in Side Panel settings and click-to-focus Drive tab support by [@ledihildawan](https://github.com/ledihildawan) in [3335ca3](https://github.com/ledihildawan/gdrive-size-crawler/commit/3335ca3)
