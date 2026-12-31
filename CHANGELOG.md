@@ -10,6 +10,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Planned
 - **Dashboard & Storage Charts (Treemap / Bar Chart):** Full-page Dashboard with *Top Space Hogs* visualizations to spot the largest storage consumers at a glance.
 
+## [0.5.2] - 2026-12-31
+
+### Changed
+- **Monorepo & Tooling (`turbo.json`, `.oxlintrc.json`, `pnpm-workspace.yaml`):** Migrated the extension to `apps/extension/` under pnpm workspaces + Turborepo v2 (`ui: "tui"`, granular `inputs`) and added **Oxlint** (`typescript`, `unicorn`, `oxc`, `import` plugins) across CI and Release pipelines by [@ledihildawan](https://github.com/ledihildawan) in [1a48e3e](https://github.com/ledihildawan/gdrive-size-crawler/commit/1a48e3e)
+- **Extension Branding & Modern Select Popover (`public/icon.svg`, `app.css`):** Maximized the frameless folder icon silhouette for crisp 16px toolbar legibility and styled native `<select>` dropdowns with `appearance: base-select`, `::picker(select)`, and `@starting-style` transitions by [@ledihildawan](https://github.com/ledihildawan) in [0335883](https://github.com/ledihildawan/gdrive-size-crawler/commit/0335883) and [4c217c3](https://github.com/ledihildawan/gdrive-size-crawler/commit/4c217c3)
+- **Memory & Lifecycle Optimization (`crawler.ts`, `folder-tree.ts`, `content.ts`):** Converted `#globalItems` to `Set<string>`, added **Memory-Light** compaction for completed folders (enabled by default with a Settings toggle), and added `ctx.onInvalidated` cleanup by [@ledihildawan](https://github.com/ledihildawan) in [6b5d92c](https://github.com/ledihildawan/gdrive-size-crawler/commit/6b5d92c)
+
+### Fixed
+- **Modern Web Guidance Accessibility & UX (`App.svelte`, `FolderTreeView.svelte`, `HistoryPanel.svelte`, `app.css`):** Added high-contrast `:focus-visible` outlines, `prefers-reduced-motion` support, `overscroll-behavior: contain`, `scrollbar-gutter: stable`, `text-wrap: balance/pretty`, full ARIA tab/alert/expanded semantics, and a native top-layer `<dialog>` confirmation for **Reset** by [@ledihildawan](https://github.com/ledihildawan) in [c28e5b8](https://github.com/ledihildawan/gdrive-size-crawler/commit/c28e5b8)
+
 ## [0.5.1] - 2026-12-31
 
 ### Changed
@@ -52,7 +62,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Progress Persistence & Export:** Automatic state persistence via `chrome.storage.local` and one-click **CSV** / **JSON** report downloads.
 - **Engineering & Release Infrastructure:** GitHub Actions CI, Changesets versioning, tag-driven GitHub Releases, and `AGENTS.md` guidelines.
 
-[Unreleased]: https://github.com/ledihildawan/gdrive-size-crawler/compare/v0.5.1...HEAD
+[Unreleased]: https://github.com/ledihildawan/gdrive-size-crawler/compare/v0.5.2...HEAD
+[0.5.2]: https://github.com/ledihildawan/gdrive-size-crawler/compare/v0.5.1...v0.5.2
 [0.5.1]: https://github.com/ledihildawan/gdrive-size-crawler/compare/v0.5.0...v0.5.1
 [0.5.0]: https://github.com/ledihildawan/gdrive-size-crawler/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/ledihildawan/gdrive-size-crawler/compare/v0.3.0...v0.4.0
