@@ -163,6 +163,27 @@ export class FolderTree {
     return Array.from(this.#children.get(id) ?? []);
   }
 
+  descendantsOf(id: string): string[] {
+    const result: string[] = [];
+    const seen = new Set<string>();
+    const queue: string[] = [id];
+
+    while (queue.length > 0) {
+      const curr = queue.shift();
+      if (!curr || seen.has(curr)) continue;
+      seen.add(curr);
+      result.push(curr);
+      const kids = this.#children.get(curr);
+      if (kids) {
+        for (const kid of kids) {
+          if (!seen.has(kid)) queue.push(kid);
+        }
+      }
+    }
+
+    return result;
+  }
+
   subtreeTotals(): Map<string, number> {
     const memo = new Map<string, number>();
     const visiting = new Set<string>();

@@ -697,16 +697,22 @@ export class DriveCrawler {
     const id = extractFolderId(urlOrId);
     if (!id) return false;
 
-    this.#visitedIds.delete(id);
-    this.#queue.remove(id);
-
-    const node = this.#tree.get(id);
-    if (node) {
-      node.status = NodeStatus.PENDING;
-      node.items.clear();
-      node.itemCount = 0;
-      node.bytesTotal = 0;
+    const existing = this.#tree.get(id);
+    if (existing) {
+      for (const targetId of this.#tree.descendantsOf(id)) {
+        this.#visitedIds.delete(targetId);
+        this.#queue.remove(targetId);
+        const targetNode = this.#tree.get(targetId);
+        if (targetNode) {
+          targetNode.status = NodeStatus.PENDING;
+          targetNode.items.clear();
+          targetNode.itemCount = 0;
+          targetNode.bytesTotal = 0;
+        }
+      }
     } else {
+      this.#visitedIds.delete(id);
+      this.#queue.remove(id);
       this.#tree.upsert({
         id,
         name: id,
@@ -716,11 +722,12 @@ export class DriveCrawler {
       });
     }
 
+    const node = this.#tree.get(id);
     this.#queue.enqueue(id);
     this.#dirty = true;
     this.#nextFolderId = null;
     this.#transitionAt = 0;
-    this.#lastNotice = `Queued for rescan: ${id}`;
+    this.#lastNotice = `Queued for rescan: ${node?.name || id}`;
 
     if (this.#phase === Phase.IDLE || this.#phase === Phase.HALTED) {
       const { id: currentId } = DriveDOM.parseLocation();
