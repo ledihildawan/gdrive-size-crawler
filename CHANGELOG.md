@@ -11,6 +11,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Dashboard & Storage Charts (Treemap / Bar Chart):** Full-page Dashboard with *Top Space Hogs* visualizations to spot the largest storage consumers at a glance.
 
+## [0.10.0] - 2027-01-01
+
+Adds a shared sort control with ascending/descending direction toggling across both the Folders and Files tabs.
+
+### Added
+
+- **Shared Sort Controls & Asc/Desc Sorting (`SortControl.svelte`, `App.svelte`, `FolderTreeView.svelte`, `FilesPanel.svelte`, `file-catalog.ts`, `utils.ts`, `types.ts`):** Added a reusable `SortControl.svelte` component and shared `compareFolderRows()` / `compareFileRecords()` comparators, enabling ascending/descending direction toggling for **Folders** (`Subtree Size`, `Direct Size`, `Path`, `Status`) and adding **Files** sorting (`Size`, `Name`, `Ext`) with IndexedDB cursor fast-path preservation by @ledihildawan in [3a693c3](https://github.com/ledihildawan/gdrive-size-crawler/commit/3a693c3)
+
 ## [0.9.3] - 2027-01-01
 
 Stabilizes the Side Panel viewport and scrollbar gutters, harmonizes scrollbars with Evenlab OKLCH theme tokens, and streamlines release workflow automation.
