@@ -44,6 +44,15 @@ export const Strategy = {
 } as const;
 export type Strategy = (typeof Strategy)[keyof typeof Strategy];
 
+export type SortDir = 'asc' | 'desc';
+export type FolderSortKey = 'subtree' | 'direct' | 'name' | 'status';
+export type FileSortKey = 'size' | 'name' | 'ext';
+
+export interface SortOption<K extends string = string> {
+  value: K;
+  label: string;
+}
+
 export const DriveScope = {
   MY_DRIVE: 'my-drive',
   SHARED_WITH_ME: 'shared-with-me',

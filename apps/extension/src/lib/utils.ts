@@ -1,4 +1,12 @@
-import { DriveScope, FileCategory } from './types';
+import {
+  DriveScope,
+  FileCategory,
+  type FileRecord,
+  type FileSortKey,
+  type FolderSortKey,
+  type SortDir,
+  type UiFolderRow,
+} from './types';
 
 export const hashText = (input: string): string => {
   let hash = 0x811c9dc5;
@@ -454,4 +462,48 @@ export const formatCategoryLabel = (category: FileCategory): string => {
   if (category === FileCategory.DOCUMENT) return 'Documents';
   if (category === FileCategory.CODE) return 'Code';
   return 'Other';
+};
+
+export const defaultSortDir = (key: string): SortDir =>
+  key === 'name' || key === 'status' || key === 'ext' ? 'asc' : 'desc';
+
+export const compareFolderRows = (
+  a: UiFolderRow,
+  b: UiFolderRow,
+  sortBy: FolderSortKey,
+  sortDir: SortDir,
+  nameField: 'name' | 'path' = 'name',
+): number => {
+  const dir = sortDir === 'asc' ? 1 : -1;
+  if (sortBy === 'subtree') {
+    const diff = a.subtreeBytes - b.subtreeBytes;
+    return diff !== 0 ? diff * dir : a.name.localeCompare(b.name);
+  }
+  if (sortBy === 'direct') {
+    const diff = a.rawBytes - b.rawBytes;
+    return diff !== 0 ? diff * dir : a.name.localeCompare(b.name);
+  }
+  if (sortBy === 'status') {
+    const diff = a.displayStatus.localeCompare(b.displayStatus);
+    return diff !== 0 ? diff * dir : a.name.localeCompare(b.name);
+  }
+  return a[nameField].localeCompare(b[nameField]) * dir;
+};
+
+export const compareFileRecords = (
+  a: FileRecord,
+  b: FileRecord,
+  sortBy: FileSortKey,
+  sortDir: SortDir,
+): number => {
+  const dir = sortDir === 'asc' ? 1 : -1;
+  if (sortBy === 'size') {
+    const diff = a.bytes - b.bytes;
+    return diff !== 0 ? diff * dir : a.name.localeCompare(b.name);
+  }
+  if (sortBy === 'ext') {
+    const extDiff = (a.ext || '').localeCompare(b.ext || '');
+    return extDiff !== 0 ? extDiff * dir : b.bytes - a.bytes;
+  }
+  return a.name.localeCompare(b.name) * dir;
 };

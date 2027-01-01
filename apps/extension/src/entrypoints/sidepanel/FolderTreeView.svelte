@@ -1,9 +1,16 @@
 <script lang="ts">
-  import { NodeStatus, type UiFolderRow } from '../../lib/types';
-  import { buildDriveFolderUrl, formatScopeLabel } from '../../lib/utils';
+  import {
+    NodeStatus,
+    type FolderSortKey,
+    type SortDir,
+    type UiFolderRow,
+  } from '../../lib/types';
+  import {
+    buildDriveFolderUrl,
+    compareFolderRows,
+    formatScopeLabel,
+  } from '../../lib/utils';
   import HugeIcon from './HugeIcon.svelte';
-
-  type SortKey = 'subtree' | 'direct' | 'name' | 'status';
 
   interface TreeRow {
     folder: UiFolderRow;
@@ -17,6 +24,7 @@
     folders,
     searchQuery,
     sortBy,
+    sortDir = 'desc',
     showScopeBadge = false,
     isDriveConnected,
     onRescan,
@@ -25,7 +33,8 @@
     accountKey?: string;
     folders: UiFolderRow[];
     searchQuery: string;
-    sortBy: SortKey;
+    sortBy: FolderSortKey;
+    sortDir?: SortDir;
     showScopeBadge?: boolean;
     isDriveConnected: boolean;
     onRescan: (id: string) => void;
@@ -39,15 +48,12 @@
   $effect(() => {
     void searchQuery;
     void sortBy;
+    void sortDir;
     renderLimit = PAGE_SIZE;
   });
 
-  const compareRows = (a: UiFolderRow, b: UiFolderRow): number => {
-    if (sortBy === 'subtree') return b.subtreeBytes - a.subtreeBytes;
-    if (sortBy === 'direct') return b.rawBytes - a.rawBytes;
-    if (sortBy === 'status') return a.displayStatus.localeCompare(b.displayStatus);
-    return a.name.localeCompare(b.name);
-  };
+  const compareRows = (a: UiFolderRow, b: UiFolderRow): number =>
+    compareFolderRows(a, b, sortBy, sortDir, 'name');
 
   const treeData = $derived.by(() => {
     const byId = new Map<string, UiFolderRow>();

@@ -5,7 +5,10 @@ import type {
   ExtensionStat,
   FileCategory,
   FileRecord,
+  FileSortKey,
+  SortDir,
 } from './types';
+import { compareFileRecords } from './utils';
 
 const DB_NAME = 'gdrive-size-crawler-catalog';
 const DB_VERSION = 1;
@@ -59,6 +62,8 @@ export interface CatalogQueryOptions {
   ext?: string | 'all';
   query?: string;
   limit?: number;
+  sortBy?: FileSortKey;
+  sortDir?: SortDir;
 }
 
 export const FileCatalog = {
@@ -122,6 +127,9 @@ export const FileCatalog = {
     const extFilter = options.ext ?? 'all';
     const query = (options.query ?? '').trim().toLowerCase();
     const limit = Math.max(1, options.limit ?? 50);
+    const sortBy = options.sortBy ?? 'size';
+    const sortDir = options.sortDir ?? 'desc';
+    const useIndexOrder = sortBy === 'size' && sortDir === 'desc';
 
     const db = await openCatalogDb();
 
@@ -188,7 +196,7 @@ export const FileCatalog = {
         if (matchesCategory && matchesExt && matchesQuery) {
           filteredFiles++;
           filteredBytes += rec.bytes;
-          if (files.length < limit) {
+          if (!useIndexOrder || files.length < limit) {
             files.push(rec);
           }
         }
@@ -204,6 +212,12 @@ export const FileCatalog = {
           .toSorted((a, b) => b.bytes - a.bytes)
           .slice(0, 12);
 
+        const sortedFiles = useIndexOrder
+          ? files
+          : files
+              .toSorted((a, b) => compareFileRecords(a, b, sortBy, sortDir))
+              .slice(0, limit);
+
         resolve({
           totalFiles,
           totalBytes,
@@ -211,7 +225,7 @@ export const FileCatalog = {
           filteredBytes,
           categories,
           topExtensions,
-          files,
+          files: sortedFiles,
         });
       });
 
