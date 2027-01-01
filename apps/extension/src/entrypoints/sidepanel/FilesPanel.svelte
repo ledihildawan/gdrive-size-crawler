@@ -4,14 +4,23 @@
     DriveScope,
     FileCategory,
     type CatalogQueryResult,
+    type FileSortKey,
+    type SortDir,
+    type SortOption,
   } from '../../lib/types';
   import {
     formatCategoryLabel,
     formatScopeLabel,
     SizeCodec,
   } from '../../lib/utils';
+  import SortControl from './SortControl.svelte';
 
   const PAGE_SIZE = 50;
+  const FILE_SORT_OPTIONS: readonly SortOption<FileSortKey>[] = [
+    { value: 'size', label: 'Size' },
+    { value: 'name', label: 'Name' },
+    { value: 'ext', label: 'Ext' },
+  ];
 
   let {
     accountKey,
@@ -28,6 +37,8 @@
   let selectedCategory = $state<FileCategory | 'all'>('all');
   let selectedExt = $state<string | 'all'>('all');
   let searchQuery = $state<string>('');
+  let sortBy = $state<FileSortKey>('size');
+  let sortDir = $state<SortDir>('desc');
   let fileLimit = $state<number>(PAGE_SIZE);
   let loading = $state<boolean>(false);
   let loadError = $state<string>('');
@@ -47,6 +58,8 @@
     void selectedCategory;
     void selectedExt;
     void searchQuery;
+    void sortBy;
+    void sortDir;
     void fileLimit;
     void refreshToken;
 
@@ -59,6 +72,8 @@
       category: selectedCategory,
       ext: selectedExt,
       query: searchQuery,
+      sortBy,
+      sortDir,
       limit: fileLimit,
     })
       .then((res) => {
@@ -124,6 +139,12 @@
       type="search"
       placeholder="Filter files by name or ext..."
       bind:value={searchQuery}
+    />
+    <SortControl
+      bind:value={sortBy}
+      bind:dir={sortDir}
+      options={FILE_SORT_OPTIONS}
+      ariaLabel="Sort files"
     />
   </div>
 
@@ -266,18 +287,20 @@
 
   .toolbar {
     display: flex;
+    align-items: center;
     gap: 6px;
   }
 
   .toolbar input {
     flex: 1;
     min-width: 0;
-    padding: 7px 10px;
-    border-radius: 8px;
+    height: 30px;
+    padding: 0 9px;
+    border-radius: var(--radius-sm);
     border: 1px solid var(--border);
     background: var(--surface);
     color: var(--text);
-    font-size: var(--text-sm);
+    font-size: 12px;
   }
 
   .cat-bar {

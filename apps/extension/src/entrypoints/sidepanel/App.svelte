@@ -15,10 +15,14 @@
     type CommandResponse,
     type CrawlerCommand,
     type CrawlerUiState,
+    type FolderSortKey,
     type ScanSnapshot,
+    type SortDir,
+    type SortOption,
   } from '../../lib/types';
   import {
     buildDriveFolderUrl,
+    compareFolderRows,
     downloadFile,
     extractAccountKey,
     formatAccountLabel,
@@ -29,8 +33,14 @@
   import FolderTreeView from './FolderTreeView.svelte';
   import HistoryPanel from './HistoryPanel.svelte';
   import HugeIcon from './HugeIcon.svelte';
+  import SortControl from './SortControl.svelte';
 
-  type SortKey = 'subtree' | 'direct' | 'name' | 'status';
+  const FOLDER_SORT_OPTIONS: readonly SortOption<FolderSortKey>[] = [
+    { value: 'subtree', label: 'Subtree Size' },
+    { value: 'direct', label: 'Direct Size' },
+    { value: 'name', label: 'Path' },
+    { value: 'status', label: 'Status' },
+  ];
 
   const LIST_PAGE_SIZE = 50;
 
@@ -48,7 +58,8 @@
   let viewMode = $state<'tree' | 'list'>('tree');
   let scopeFilter = $state<'all' | DriveScope>('all');
   let searchQuery = $state<string>('');
-  let sortBy = $state<SortKey>('subtree');
+  let sortBy = $state<FolderSortKey>('subtree');
+  let sortDir = $state<SortDir>('desc');
   let listLimit = $state<number>(LIST_PAGE_SIZE);
   let queueLimit = $state<number>(LIST_PAGE_SIZE);
   let rescanInput = $state<string>('');
@@ -59,6 +70,7 @@
   $effect(() => {
     void searchQuery;
     void sortBy;
+    void sortDir;
     void scopeFilter;
     listLimit = LIST_PAGE_SIZE;
   });
@@ -127,12 +139,9 @@
         )
       : [...list];
 
-    filtered.sort((a, b) => {
-      if (sortBy === 'subtree') return b.subtreeBytes - a.subtreeBytes;
-      if (sortBy === 'direct') return b.rawBytes - a.rawBytes;
-      if (sortBy === 'status') return a.displayStatus.localeCompare(b.displayStatus);
-      return a.path.localeCompare(b.path);
-    });
+    filtered.sort((a, b) =>
+      compareFolderRows(a, b, sortBy, sortDir, 'path'),
+    );
 
     return filtered;
   });
@@ -900,12 +909,12 @@
         placeholder="Filter folders..."
         bind:value={searchQuery}
       />
-      <select bind:value={sortBy} aria-label="Sort folders">
-        <option value="subtree">Subtree Size</option>
-        <option value="direct">Direct Size</option>
-        <option value="name">Path A-Z</option>
-        <option value="status">Status</option>
-      </select>
+      <SortControl
+        bind:value={sortBy}
+        bind:dir={sortDir}
+        options={FOLDER_SORT_OPTIONS}
+        ariaLabel="Sort folders"
+      />
       <div class="segmented" role="group" aria-label="Folder view mode">
         <button
           class={{ active: viewMode === 'tree' }}
@@ -930,6 +939,7 @@
         folders={scopedFolders}
         {searchQuery}
         {sortBy}
+        {sortDir}
         showScopeBadge={hasMixedScopes && scopeFilter === 'all'}
         {isDriveConnected}
         onRescan={(id) => sendCommand({ type: 'RESCAN', urlOrId: id })}
@@ -1687,16 +1697,6 @@
     border-radius: var(--radius-sm);
     background: var(--surface);
     font-size: 12px;
-  }
-  .toolbar select {
-    flex-shrink: 0;
-    height: 30px;
-    padding: 0 6px;
-    border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
-    background: var(--surface);
-    font-size: var(--text-xs);
-    color: var(--text-secondary);
   }
   .toolbar .segmented {
     height: 30px;
