@@ -11,6 +11,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Dashboard & Storage Charts (Treemap / Bar Chart):** Full-page Dashboard with *Top Space Hogs* visualizations to spot the largest storage consumers at a glance.
 
+## [0.10.1] - 2027-01-01
+
+Replaces the redundant All pill in the Files tab with direct category badge toggling and adds the Astro landing page deployed to GitHub Pages.
+
+### Changed
+
+- **Direct Category Badge Toggling (`src/entrypoints/sidepanel/FilesPanel.svelte`):** Removed the redundant `All` pill and replaced `selectCategory()` with `toggleCategory()` so clicking an active category pill or stacked bar segment unselects it back to all files, with `aria-pressed` accessibility by @ledihildawan in [f5225aa](https://github.com/ledihildawan/gdrive-size-crawler/commit/f5225aa)
+
+### Added
+
+- **Astro Landing Page & GitHub Pages Workflow (`apps/web/`, `.github/workflows/pages.yml`):** Added the `@gdrive-size-crawler/web` Astro 5 landing page sharing Evenlab OKLCH theming and `Google Sans`, with automated static deployment to GitHub Pages by @ledihildawan in [52cf1df](https://github.com/ledihildawan/gdrive-size-crawler/commit/52cf1df)
+
 ## [0.10.0] - 2027-01-01
 
 Adds a shared sort control with ascending/descending direction toggling across both the Folders and Files tabs.
