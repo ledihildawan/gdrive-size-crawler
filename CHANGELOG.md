@@ -11,6 +11,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Dashboard & Storage Charts (Treemap / Bar Chart):** Full-page Dashboard with *Top Space Hogs* visualizations to spot the largest storage consumers at a glance.
 
+## [0.10.2] - 2027-01-01
+
+Updates the MIT license and landing page footer copyright year to 2027.
+
+### Changed
+
+- **License & Landing Footer Copyright Year (`LICENSE`, `apps/web/src/pages/index.astro`):** Updated the MIT license copyright notice and landing page footer to explicitly reflect `2027` as the latest active release year by @ledihildawan in [1a25942](https://github.com/ledihildawan/gdrive-size-crawler/commit/1a25942)
+
 ## [0.10.1] - 2027-01-01
 
 Replaces the redundant All pill in the Files tab with direct category badge toggling and adds the Astro landing page deployed to GitHub Pages.
