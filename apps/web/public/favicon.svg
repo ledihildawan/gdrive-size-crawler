@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" fill="none" role="img" aria-label="Google Drive Folder Size Analyzer Icon">
+  <defs>
+    <linearGradient id="drive-folder" x1="2" y1="10" x2="126" y2="118" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#3186FF" />
+      <stop offset="50%" stop-color="#00B5A5" />
+      <stop offset="100%" stop-color="#0EBC5F" />
+    </linearGradient>
+
+    <clipPath id="bar-clip">
+      <rect x="20" y="72" width="88" height="20" rx="10" />
+    </clipPath>
+  </defs>
+
+  <path
+    d="M16 10H48C53 10 57.6 12.6 60.2 16.9L63.5 22.1C66.1 26.4 70.7 29 75.7 29H112C119.7 29 126 35.3 126 43V104C126 111.7 119.7 118 112 118H16C8.3 118 2 111.7 2 104V24C2 16.3 8.3 10 16 10Z"
+    fill="url(#drive-folder)"
+  />
+
+  <rect x="14" y="66" width="100" height="32" rx="16" fill="#FFFFFF" />
+  <g clip-path="url(#bar-clip)">
+    <rect x="20" y="72" width="42" height="20" fill="#1A73E8" />
+    <rect x="62" y="72" width="26" height="20" fill="#0EBC5F" />
+    <rect x="88" y="72" width="20" height="20" fill="#FECD06" />
+  </g>
+</svg>

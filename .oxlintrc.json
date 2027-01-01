@@ -21,6 +21,7 @@
     "**/node_modules/**",
     "**/.output/**",
     "**/.wxt/**",
+    "**/.astro/**",
     "**/.turbo/**",
     "**/dist/**"
   ],

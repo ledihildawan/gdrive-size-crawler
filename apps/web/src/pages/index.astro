@@ -1,0 +1,696 @@
+---
+import '../styles/global.css';
+
+const REPO_URL = 'https://github.com/ledihildawan/gdrive-size-crawler';
+const RELEASE_URL = `${REPO_URL}/releases/latest`;
+const ISSUES_URL = `${REPO_URL}/issues`;
+const PAYPAL_URL = 'https://paypal.me/ch1month';
+const SAWERIA_URL = 'https://saweria.co/ledihildawan';
+const USDT_ADDRESS = 'TBKw2cAW5981pKDUVHjEXeP1JN3THAg3uF';
+const BASE = import.meta.env.BASE_URL.replace(/\/$/, '');
+
+const features = [
+  {
+    title: 'Side Panel Control Center',
+    desc: 'Stays open alongside drive.google.com while crawling folders automatically, with instant SPA in-tab navigation.',
+  },
+  {
+    title: 'Unique File Deduplication',
+    desc: 'Computes both direct folder size and recursive subtree size without double-counting shared files across folders.',
+  },
+  {
+    title: 'Category & Extension Catalog',
+    desc: 'Indexes files into IndexedDB with stacked category bars, extension chips, and Asc/Desc sorting by size, name, or ext.',
+  },
+  {
+    title: 'Multi-Account & Scope Isolation',
+    desc: 'Isolates crawl state per Google profile (/u/0, /u/1) and separates My Drive from Shared with me.',
+  },
+  {
+    title: 'Snapshots & Offline Export',
+    desc: 'Save dated scan snapshots and export clean CSV or JSON reports even when the Drive tab is closed.',
+  },
+  {
+    title: '100% Client-Side Privacy',
+    desc: 'Runs entirely in your browser on the active Drive DOM. Zero external servers, zero OAuth tokens, zero tracking.',
+  },
+];
+
+const steps = [
+  {
+    num: '01',
+    title: 'Download & Extract',
+    desc: 'Grab the latest gdrive-size-crawler-*-chrome.zip from GitHub Releases and unzip it to a folder.',
+  },
+  {
+    num: '02',
+    title: 'Load Unpacked in Chrome',
+    desc: 'Open chrome://extensions, enable Developer mode, click Load unpacked, and select the extracted folder.',
+  },
+  {
+    num: '03',
+    title: 'Open Drive & Scan',
+    desc: 'Visit drive.google.com, click the extension icon in your toolbar, and hit Start Scan in the Side Panel.',
+  },
+];
+
+const previewFolders = [
+  { name: 'Design Workshops', meta: '24 items · direct 2.10 GB', size: '8.23 GB', status: 'Done' },
+  { name: 'Course Assets', meta: '37 items · direct 1.84 GB', size: '4.12 GB', status: 'Done' },
+  { name: 'Client Deliverables', meta: '18 items · direct 940 MB', size: '1.85 GB', status: 'Done' },
+];
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Google Drive Size Crawler — Side Panel Storage Analyzer</title>
+    <meta
+      name="description"
+      content="Calculate true unique folder sizes, inspect file categories, and export CSV/JSON reports directly inside Google Drive's Chrome Side Panel."
+    />
+    <link rel="icon" type="image/svg+xml" href={`${BASE}/favicon.svg`} />
+  </head>
+  <body>
+    <header class="nav-wrap">
+      <nav class="container nav" aria-label="Primary">
+        <a class="brand" href={`${BASE}/`}>
+          <img src={`${BASE}/favicon.svg`} alt="" width="24" height="24" />
+          <span>Drive Size Crawler</span>
+        </a>
+        <div class="nav-links">
+          <a href="#features">Features</a>
+          <a href="#install">Install</a>
+          <a href="#support">Support</a>
+          <a class="btn btn-sm btn-secondary" href={REPO_URL} target="_blank" rel="noreferrer">
+            GitHub
+          </a>
+        </div>
+      </nav>
+    </header>
+
+    <main>
+      <section class="container hero">
+        <div class="hero-copy">
+          <div class="pill">v0.10.0 · Chrome MV3 · 100% Local &amp; Private</div>
+          <h1>See what&apos;s actually filling your Google Drive.</h1>
+          <p class="lead">
+            Google Drive hides folder sizes. This Chrome Side Panel extension
+            crawls nested folders automatically, deduplicates shared files,
+            breaks down storage by category and extension, and exports offline
+            CSV/JSON reports.
+          </p>
+          <div class="hero-actions">
+            <a class="btn btn-primary" href={RELEASE_URL} target="_blank" rel="noreferrer">
+              Download Latest Release
+            </a>
+            <a class="btn btn-secondary" href={REPO_URL} target="_blank" rel="noreferrer">
+              View Source on GitHub
+            </a>
+          </div>
+          <p class="hero-note">
+            No OAuth permissions · Works with <code>/u/0</code>, <code>/u/1</code> &amp; Shared with me
+          </p>
+        </div>
+
+        <div class="preview-card" aria-label="Side Panel UI Preview">
+          <div class="preview-head">
+            <span class="preview-title">Drive Folder Size</span>
+            <div class="preview-badges">
+              <span class="tag">u/0</span>
+              <span class="tag tag-done">DONE</span>
+            </div>
+          </div>
+
+          <div class="preview-stats">
+            <div class="stat-box">
+              <span class="stat-label">Unique Size</span>
+              <strong>14.20 GB</strong>
+            </div>
+            <div class="stat-box">
+              <span class="stat-label">Unique Files</span>
+              <strong>124</strong>
+            </div>
+            <div class="stat-box">
+              <span class="stat-label">Scanned</span>
+              <strong>12/12</strong>
+            </div>
+          </div>
+
+          <div class="preview-quota">
+            <div class="quota-row">
+              <span>Drive Storage</span>
+              <strong>1.75 TB / 5.00 TB (35%)</strong>
+            </div>
+            <div class="stacked-bar" aria-hidden="true">
+              <span style="flex-grow: 58; --h: 22; --c: 0.19;"></span>
+              <span style="flex-grow: 22; --h: 258; --c: 0.19;"></span>
+              <span style="flex-grow: 12; --h: 65; --c: 0.18;"></span>
+              <span style="flex-grow: 8; --h: 325; --c: 0.18;"></span>
+            </div>
+            <div class="quota-legend">
+              <span>Video 58%</span>
+              <span>Docs 22%</span>
+              <span>Archives 12%</span>
+              <span>Images 8%</span>
+            </div>
+          </div>
+
+          <div class="preview-list">
+            {
+              previewFolders.map((folder) => (
+                <div class="preview-row">
+                  <div class="row-info">
+                    <span class="row-name">{folder.name}</span>
+                    <span class="row-meta">{folder.meta}</span>
+                  </div>
+                  <div class="row-right">
+                    <span class="row-size">{folder.size}</span>
+                    <span class="tag tag-done">{folder.status}</span>
+                  </div>
+                </div>
+              ))
+            }
+          </div>
+        </div>
+      </section>
+
+      <section id="features" class="container section">
+        <div class="section-head">
+          <h2>Built for deep Drive audits</h2>
+          <p>
+            Designed with WXT, Svelte 5, IndexedDB, and Evenlab OKLCH theming
+            to stay fast even across thousands of files.
+          </p>
+        </div>
+        <div class="grid-3">
+          {
+            features.map((f) => (
+              <article class="card">
+                <h3>{f.title}</h3>
+                <p>{f.desc}</p>
+              </article>
+            ))
+          }
+        </div>
+      </section>
+
+      <section id="install" class="container section">
+        <div class="section-head">
+          <h2>Install in under a minute</h2>
+          <p>Load the prebuilt Chrome MV3 package directly from GitHub Releases.</p>
+        </div>
+        <div class="grid-3">
+          {
+            steps.map((s) => (
+              <article class="card step-card">
+                <span class="step-num">{s.num}</span>
+                <h3>{s.title}</h3>
+                <p>{s.desc}</p>
+              </article>
+            ))
+          }
+        </div>
+      </section>
+
+      <section id="support" class="container section">
+        <div class="support-box">
+          <div>
+            <h2>Support development</h2>
+            <p>
+              If this tool saves you hours cleaning up Google Drive storage,
+              consider starring the repo or supporting its maintenance.
+            </p>
+          </div>
+          <div class="support-actions">
+            <a class="btn btn-primary" href={PAYPAL_URL} target="_blank" rel="noreferrer">
+              PayPal.me
+            </a>
+            <a class="btn btn-secondary" href={SAWERIA_URL} target="_blank" rel="noreferrer">
+              Saweria
+            </a>
+            <button
+              type="button"
+              class="btn btn-secondary"
+              id="copy-usdt"
+              data-address={USDT_ADDRESS}
+            >
+              Copy USDT (TRC20)
+            </button>
+          </div>
+          <p class="support-meta">
+            USDT TRC20: <code>{USDT_ADDRESS}</code> ·{' '}
+            <a href={ISSUES_URL} target="_blank" rel="noreferrer">Report an Issue</a>
+          </p>
+        </div>
+      </section>
+    </main>
+
+    <footer class="container footer">
+      <span>Google Drive Size Crawler · Open Source Chrome MV3 Extension</span>
+      <div class="footer-links">
+        <a href={RELEASE_URL} target="_blank" rel="noreferrer">Releases</a>
+        <a href={`${REPO_URL}/blob/main/CHANGELOG.md`} target="_blank" rel="noreferrer">Changelog</a>
+        <a href={REPO_URL} target="_blank" rel="noreferrer">GitHub</a>
+      </div>
+    </footer>
+
+    <script>
+      const copyBtn = document.getElementById('copy-usdt');
+      if (copyBtn instanceof HTMLButtonElement) {
+        copyBtn.addEventListener('click', async () => {
+          const addr = copyBtn.dataset.address;
+          if (!addr) return;
+          try {
+            await navigator.clipboard.writeText(addr);
+            const original = copyBtn.textContent;
+            copyBtn.textContent = 'Copied USDT Address!';
+            setTimeout(() => {
+              copyBtn.textContent = original;
+            }, 2000);
+          } catch {
+            copyBtn.textContent = addr;
+          }
+        });
+      }
+    </script>
+  </body>
+</html>
+
+<style>
+  .container {
+    width: min(1080px, calc(100% - 32px));
+    margin-inline: auto;
+  }
+
+  .nav-wrap {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    backdrop-filter: blur(12px);
+    background: color-mix(in oklch, var(--surface) 82%, transparent);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 60px;
+    gap: 16px;
+  }
+
+  .brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 700;
+    font-size: 0.98rem;
+  }
+
+  .nav-links {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    font-size: 0.9rem;
+    color: var(--text-secondary);
+  }
+
+  .nav-links a:hover {
+    color: var(--text);
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 40px;
+    padding: 0 16px;
+    border-radius: 10px;
+    border: 1px solid transparent;
+    font-weight: 600;
+    font-size: 0.92rem;
+    cursor: pointer;
+    transition: background 0.15s ease, border-color 0.15s ease;
+  }
+
+  .btn-sm {
+    height: 32px;
+    padding: 0 12px;
+    font-size: 0.85rem;
+    border-radius: 8px;
+  }
+
+  .btn-primary {
+    --l: var(--l-accent);
+    --c: var(--c-accent);
+    --h: var(--h-primary);
+    background: var(--evenlch);
+    color: var(--evenlch-text);
+  }
+
+  .btn-primary:hover {
+    --l: var(--l-accent-hover);
+  }
+
+  .btn-secondary {
+    background: var(--surface);
+    border-color: var(--border-strong);
+    color: var(--text);
+  }
+
+  .btn-secondary:hover {
+    background: var(--surface-hover);
+  }
+
+  .hero {
+    display: grid;
+    grid-template-columns: 1.15fr 0.85fr;
+    gap: 36px;
+    align-items: center;
+    padding: 56px 0 36px;
+  }
+
+  .pill {
+    display: inline-block;
+    padding: 4px 12px;
+    border-radius: 999px;
+    background: var(--primary-soft);
+    color: var(--primary);
+    font-size: 0.8rem;
+    font-weight: 600;
+    margin-bottom: 14px;
+  }
+
+  h1 {
+    margin: 0 0 14px;
+    font-size: clamp(2rem, 3.8vw, 2.9rem);
+    line-height: 1.12;
+    letter-spacing: -0.025em;
+    text-wrap: balance;
+  }
+
+  .lead {
+    margin: 0 0 22px;
+    font-size: 1.04rem;
+    color: var(--text-secondary);
+    max-width: 54ch;
+  }
+
+  .hero-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .hero-note {
+    margin: 14px 0 0;
+    font-size: 0.84rem;
+    color: var(--text-muted);
+  }
+
+  .hero-note code,
+  .support-meta code {
+    font-family: var(--font-mono);
+    font-size: 0.82em;
+    padding: 2px 6px;
+    border-radius: 6px;
+    background: var(--surface-alt);
+    border: 1px solid var(--border);
+  }
+
+  .preview-card {
+    background: var(--surface);
+    border: 1px solid var(--border-strong);
+    border-radius: 14px;
+    padding: 14px;
+    box-shadow: var(--shadow-card);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .preview-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .preview-title {
+    font-weight: 700;
+    font-size: 0.95rem;
+  }
+
+  .preview-badges {
+    display: flex;
+    gap: 6px;
+  }
+
+  .tag {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 0.72rem;
+    font-weight: 600;
+    background: var(--surface-alt);
+    color: var(--text-secondary);
+  }
+
+  .tag-done {
+    background: var(--success-soft);
+    color: var(--success);
+  }
+
+  .preview-stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+  }
+
+  .stat-box {
+    padding: 8px 10px;
+    border-radius: 9px;
+    border: 1px solid var(--border);
+    background: var(--surface-alt);
+    display: flex;
+    flex-direction: column;
+  }
+
+  .stat-label {
+    font-size: 0.72rem;
+    color: var(--text-muted);
+  }
+
+  .stat-box strong {
+    font-size: 0.95rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .preview-quota {
+    padding: 10px;
+    border-radius: 9px;
+    border: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+
+  .quota-row {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.78rem;
+    color: var(--text-secondary);
+  }
+
+  .stacked-bar {
+    display: flex;
+    gap: 2px;
+    height: 7px;
+    border-radius: 999px;
+    overflow: hidden;
+  }
+
+  .stacked-bar span {
+    --l: 0.62;
+    background: var(--evenlch);
+  }
+
+  .quota-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    font-size: 0.72rem;
+    color: var(--text-muted);
+  }
+
+  .preview-list {
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    overflow: hidden;
+  }
+
+  .preview-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 10px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .preview-row:last-child {
+    border-bottom: none;
+  }
+
+  .row-info {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .row-name {
+    font-size: 0.84rem;
+    font-weight: 600;
+  }
+
+  .row-meta {
+    font-size: 0.72rem;
+    color: var(--text-muted);
+  }
+
+  .row-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .row-size {
+    font-size: 0.8rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .section {
+    padding: 44px 0;
+  }
+
+  .section-head {
+    margin-bottom: 22px;
+  }
+
+  .section-head h2 {
+    margin: 0 0 6px;
+    font-size: 1.6rem;
+    letter-spacing: -0.02em;
+  }
+
+  .section-head p {
+    margin: 0;
+    color: var(--text-secondary);
+  }
+
+  .grid-3 {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 14px;
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 18px;
+  }
+
+  .card h3 {
+    margin: 0 0 6px;
+    font-size: 1rem;
+  }
+
+  .card p {
+    margin: 0;
+    font-size: 0.9rem;
+    color: var(--text-secondary);
+  }
+
+  .step-num {
+    display: inline-block;
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: var(--primary);
+    margin-bottom: 8px;
+  }
+
+  .support-box {
+    background: var(--surface);
+    border: 1px solid var(--border-strong);
+    border-radius: 14px;
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .support-box h2 {
+    margin: 0 0 4px;
+    font-size: 1.35rem;
+  }
+
+  .support-box p {
+    margin: 0;
+    color: var(--text-secondary);
+  }
+
+  .support-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .support-meta {
+    font-size: 0.84rem;
+    color: var(--text-muted);
+  }
+
+  .support-meta a {
+    color: var(--primary);
+    text-decoration: underline;
+  }
+
+  .footer {
+    padding: 26px 0 36px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 12px;
+    font-size: 0.85rem;
+    color: var(--text-muted);
+  }
+
+  .footer-links {
+    display: flex;
+    gap: 16px;
+  }
+
+  .footer-links a:hover {
+    color: var(--text);
+  }
+
+  @media (max-width: 860px) {
+    .hero {
+      grid-template-columns: 1fr;
+      padding-top: 32px;
+    }
+
+    .grid-3 {
+      grid-template-columns: 1fr;
+    }
+
+    .nav-links a:not(.btn) {
+      display: none;
+    }
+  }
+</style>
