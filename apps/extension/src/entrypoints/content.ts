@@ -58,9 +58,12 @@ export default defineContentScript({
           return crawler.prioritizeInQueue(cmd.id)
             ? { ok: true, state: crawler.getUiState() }
             : { ok: false, error: 'Folder is no longer in queue.' };
-        case 'NAVIGATE':
-          DriveDOM.navigateUrl(cmd.url);
-          return { ok: true, state: crawler.getUiState() };
+        case 'NAVIGATE': {
+          const ok = await DriveDOM.navigateAndVerify(cmd.url);
+          return ok
+            ? { ok: true, state: crawler.getUiState() }
+            : { ok: false, error: 'Drive router redirected away from target.' };
+        }
         case 'EXPORT_CSV': {
           const csv = crawler.exportCSVString({
             includeAncestors: cmd.includeAncestors,

@@ -117,6 +117,18 @@ const getBasePath = (): string => {
   return match?.[1] ?? 'https://drive.google.com/drive';
 };
 
+const alignDriveBasePath = (url: string): string => {
+  try {
+    const parsed = new URL(url);
+    if (parsed.origin !== 'https://drive.google.com') return url;
+    const base = getBasePath();
+    const rest = parsed.pathname.replace(/^\/drive(?:\/u\/\d+)?/i, '');
+    return `${base}${rest}${parsed.search}${parsed.hash}`;
+  } catch {
+    return url;
+  }
+};
+
 export const DriveDOM = {
   isDriveFolderView(url = window.location.href): boolean {
     return /^https:\/\/drive\.google\.com\/drive(\/|$)/i.test(url);
@@ -171,13 +183,27 @@ export const DriveDOM = {
 
   navigateUrl(url: string): string {
     cachedScroller = null;
+    const aligned = alignDriveBasePath(url);
     try {
-      window.history.pushState({}, '', url);
+      window.history.pushState({}, '', aligned);
       window.dispatchEvent(new PopStateEvent('popstate'));
     } catch {
-      window.location.assign(url);
+      window.location.assign(aligned);
     }
-    return url;
+    return aligned;
+  },
+
+  async navigateAndVerify(url: string, waitMs = 180): Promise<boolean> {
+    const aligned = DriveDOM.navigateUrl(url);
+    let targetPath = '';
+    try {
+      targetPath = new URL(aligned).pathname.replace(/\/+$/, '');
+    } catch {
+      return false;
+    }
+    await new Promise((resolve) => setTimeout(resolve, waitMs));
+    const currentPath = window.location.pathname.replace(/\/+$/, '');
+    return currentPath === targetPath;
   },
 
   navigate(id: string): string {
