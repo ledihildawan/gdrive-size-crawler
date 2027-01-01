@@ -96,8 +96,8 @@
     };
   });
 
-  const selectCategory = (cat: FileCategory | 'all') => {
-    selectedCategory = cat;
+  const toggleCategory = (cat: FileCategory) => {
+    selectedCategory = selectedCategory === cat ? 'all' : cat;
     selectedExt = 'all';
     fileLimit = PAGE_SIZE;
   };
@@ -173,32 +173,24 @@
                   selectedCategory !== cat.category,
               }}
               style={`flex-grow:${Math.max(1, cat.bytes)}; ${categoryStyle(cat.category)}`}
-              onclick={() =>
-                selectCategory(
-                  selectedCategory === cat.category ? 'all' : cat.category,
-                )}
+              onclick={() => toggleCategory(cat.category)}
               title={`${formatCategoryLabel(cat.category)}: ${SizeCodec.humanize(cat.bytes)} (${pct(cat.bytes, result.totalBytes)}%)`}
               aria-label={`Filter ${formatCategoryLabel(cat.category)}`}
+              aria-pressed={selectedCategory === cat.category}
             ></button>
           {/each}
         </div>
       {/if}
 
       <div class="cat-list" role="group" aria-label="File categories">
-        <button
-          class={{ 'cat-pill': true, active: selectedCategory === 'all' }}
-          onclick={() => selectCategory('all')}
-        >
-          <span>All</span>
-          <span class="cat-meta">{result.totalFiles}</span>
-        </button>
         {#each result.categories as cat (cat.category)}
           <button
             class={{
               'cat-pill': true,
               active: selectedCategory === cat.category,
             }}
-            onclick={() => selectCategory(cat.category)}
+            onclick={() => toggleCategory(cat.category)}
+            aria-pressed={selectedCategory === cat.category}
             title={`${cat.count} files · ${SizeCodec.humanize(cat.bytes)} (${pct(cat.bytes, result.totalBytes)}% of scanned)`}
           >
             <span class="cat-dot" style={categoryStyle(cat.category)}></span>
