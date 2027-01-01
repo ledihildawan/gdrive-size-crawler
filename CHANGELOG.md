@@ -11,6 +11,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Dashboard & Storage Charts (Treemap / Bar Chart):** Full-page Dashboard with *Top Space Hogs* visualizations to spot the largest storage consumers at a glance.
 
+## [0.10.3] - 2027-01-02
+
+Fixes Side Panel folder navigation redirecting to `/drive/home` by aligning Drive URL base paths and verifying SPA navigation with automatic tab fallback.
+
+### Fixed
+
+- **SPA Folder Navigation Redirects (`src/lib/drive-dom.ts`, `src/entrypoints/content.ts`):** Added `alignDriveBasePath()` in `DriveDOM.navigateUrl()` to match the active tab's `/drive` or `/drive/u/N` prefix and added `DriveDOM.navigateAndVerify()` on `NAVIGATE` commands so `openInDriveTab()` automatically falls back to `browser.tabs.update()` whenever Drive's router redirects away from the target folder by @ledihildawan in [e6db6fe](https://github.com/ledihildawan/gdrive-size-crawler/commit/e6db6fe)
+
 ## [0.10.2] - 2027-01-01
 
 Updates the MIT license and landing page footer copyright year to 2027.
