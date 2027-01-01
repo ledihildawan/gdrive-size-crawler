@@ -9,7 +9,7 @@
     "build": {
       "dependsOn": ["^build"],
       "inputs": ["$TURBO_DEFAULT$", "!**/*.md"],
-      "outputs": [".output/**"]
+      "outputs": [".output/**", "dist/**"]
     },
     "zip": {
       "dependsOn": ["^build"],

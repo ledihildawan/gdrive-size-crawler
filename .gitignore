@@ -10,6 +10,8 @@ lerna-debug.log*
 node_modules
 .output
 .turbo
+.astro
+dist
 stats.html
 stats-*.json
 .wxt
