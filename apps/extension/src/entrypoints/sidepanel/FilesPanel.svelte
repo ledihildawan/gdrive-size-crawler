@@ -13,6 +13,7 @@
     formatScopeLabel,
     SizeCodec,
   } from '../../lib/utils';
+  import HugeIcon, { type HugeIconName } from './HugeIcon.svelte';
   import SortControl from './SortControl.svelte';
 
   const PAGE_SIZE = 50;
@@ -131,6 +132,19 @@
 
   const categoryStyle = (category: FileCategory): string =>
     CATEGORY_COLOR_VARS[category] ?? CATEGORY_COLOR_VARS[FileCategory.OTHER];
+
+  const CATEGORY_ICON: Record<FileCategory, HugeIconName> = {
+    [FileCategory.VIDEO]: 'file-video',
+    [FileCategory.IMAGE]: 'file-image',
+    [FileCategory.AUDIO]: 'file-audio',
+    [FileCategory.ARCHIVE]: 'file-archive',
+    [FileCategory.DOCUMENT]: 'file-document',
+    [FileCategory.CODE]: 'file-code',
+    [FileCategory.OTHER]: 'file-other',
+  };
+
+  const categoryIcon = (category: FileCategory): HugeIconName =>
+    CATEGORY_ICON[category] ?? 'file-other';
 </script>
 
 <div class="files-panel">
@@ -182,21 +196,29 @@
         </div>
       {/if}
 
-      <div class="cat-list" role="group" aria-label="File categories">
+      <div class="cat-breakdown" role="group" aria-label="File categories">
         {#each result.categories as cat (cat.category)}
           <button
             class={{
-              'cat-pill': true,
+              'cat-row': true,
               active: selectedCategory === cat.category,
+              dimmed:
+                selectedCategory !== 'all' &&
+                selectedCategory !== cat.category,
             }}
             onclick={() => toggleCategory(cat.category)}
             aria-pressed={selectedCategory === cat.category}
             title={`${cat.count} files · ${SizeCodec.humanize(cat.bytes)} (${pct(cat.bytes, result.totalBytes)}% of scanned)`}
           >
-            <span class="cat-dot" style={categoryStyle(cat.category)}></span>
-            <span>{formatCategoryLabel(cat.category)}</span>
-            <span class="cat-meta">
-              {cat.count} · {SizeCodec.humanize(cat.bytes)}
+            <span class="cat-row-left">
+              <span class="cat-dot" style={categoryStyle(cat.category)}></span>
+              <span class="cat-name">{formatCategoryLabel(cat.category)}</span>
+            </span>
+            <span class="cat-row-right">
+              <span class="cat-meta">
+                {SizeCodec.humanize(cat.bytes)}
+              </span>
+              <HugeIcon name="chevron-right" size={12} />
             </span>
           </button>
         {/each}
@@ -224,6 +246,9 @@
       {:else}
         {#each result.files as file (file.id)}
           <div class="file-row">
+            <span class="file-icon" style={categoryStyle(file.category)}>
+              <HugeIcon name={categoryIcon(file.category)} size={15} />
+            </span>
             <div class="file-main">
               <div class="file-name">
                 <a
@@ -298,7 +323,7 @@
   .cat-bar {
     display: flex;
     gap: 2px;
-    height: 6px;
+    height: 10px;
     border-radius: 999px;
     overflow: hidden;
     background: var(--surface-alt);
@@ -325,21 +350,72 @@
 
   .cat-dot {
     --l: 0.62;
-    width: 7px;
-    height: 7px;
+    width: 8px;
+    height: 8px;
     border-radius: 999px;
     background: var(--evenlch);
     flex-shrink: 0;
   }
 
-  .cat-list,
+  .cat-breakdown {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px;
+  }
+
+  .cat-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    padding: 5px 8px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    font-size: var(--text-xs);
+    cursor: pointer;
+    transition:
+      border-color 0.15s ease,
+      background-color 0.15s ease,
+      opacity 0.15s ease;
+  }
+
+  .cat-row:hover {
+    background: var(--surface-hover);
+  }
+
+  .cat-row.active {
+    border-color: var(--primary);
+    background: var(--primary-soft);
+    color: var(--primary);
+  }
+
+  .cat-row.dimmed {
+    opacity: 0.55;
+  }
+
+  .cat-row-left,
+  .cat-row-right {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    min-width: 0;
+  }
+
+  .cat-name {
+    font-weight: 500;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
   .ext-row {
     display: flex;
     flex-wrap: wrap;
     gap: 5px;
   }
 
-  .cat-pill,
   .ext-chip {
     display: inline-flex;
     align-items: center;
@@ -356,7 +432,6 @@
       background-color 0.15s ease;
   }
 
-  .cat-pill.active,
   .ext-chip.active {
     border-color: var(--primary);
     background: var(--primary-soft);
@@ -376,6 +451,26 @@
     gap: 10px;
     padding: 8px 10px;
     border-bottom: 1px solid var(--border);
+  }
+
+  .file-icon {
+    --l: 0.93;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    flex-shrink: 0;
+    background: var(--evenlch);
+    color: oklch(0.46 var(--c) var(--h));
+  }
+
+  @media (prefers-color-scheme: dark) {
+    .file-icon {
+      --l: 0.24;
+      color: oklch(0.76 var(--c) var(--h));
+    }
   }
 
   .file-row:last-child {
