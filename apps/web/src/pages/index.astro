@@ -141,8 +141,11 @@ const previewFolders = [
 
           <div class="preview-quota">
             <div class="quota-row">
-              <span>Drive Storage</span>
-              <strong>1.75 TB / 5.00 TB (35%)</strong>
+              <div class="quota-hero">
+                <span>Drive Storage</span>
+                <strong class="quota-pct">35%</strong>
+              </div>
+              <strong>1.75 TB / 5.00 TB</strong>
             </div>
             <div class="stacked-bar" aria-hidden="true">
               <span style="flex-grow: 58; --h: 22; --c: 0.19;"></span>
@@ -150,11 +153,35 @@ const previewFolders = [
               <span style="flex-grow: 12; --h: 65; --c: 0.18;"></span>
               <span style="flex-grow: 8; --h: 325; --c: 0.18;"></span>
             </div>
-            <div class="quota-legend">
-              <span>Video 58%</span>
-              <span>Docs 22%</span>
-              <span>Archives 12%</span>
-              <span>Images 8%</span>
+            <div class="quota-grid">
+              <div class="quota-chip">
+                <span class="chip-left">
+                  <span class="chip-dot" style="--h: 22; --c: 0.19;"></span>
+                  <span>Video</span>
+                </span>
+                <span class="chip-val">8.24 GB</span>
+              </div>
+              <div class="quota-chip">
+                <span class="chip-left">
+                  <span class="chip-dot" style="--h: 258; --c: 0.19;"></span>
+                  <span>Docs</span>
+                </span>
+                <span class="chip-val">3.12 GB</span>
+              </div>
+              <div class="quota-chip">
+                <span class="chip-left">
+                  <span class="chip-dot" style="--h: 65; --c: 0.18;"></span>
+                  <span>Archives</span>
+                </span>
+                <span class="chip-val">1.70 GB</span>
+              </div>
+              <div class="quota-chip">
+                <span class="chip-left">
+                  <span class="chip-dot" style="--h: 325; --c: 0.18;"></span>
+                  <span>Images</span>
+                </span>
+                <span class="chip-val">1.14 GB</span>
+              </div>
             </div>
           </div>
 
@@ -500,15 +527,29 @@ const previewFolders = [
 
   .quota-row {
     display: flex;
+    align-items: baseline;
     justify-content: space-between;
     font-size: 0.78rem;
     color: var(--text-secondary);
   }
 
+  .quota-hero {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 6px;
+  }
+
+  .quota-pct {
+    font-size: 1.02rem;
+    font-weight: 700;
+    color: var(--text);
+    font-variant-numeric: tabular-nums;
+  }
+
   .stacked-bar {
     display: flex;
     gap: 2px;
-    height: 7px;
+    height: 10px;
     border-radius: 999px;
     overflow: hidden;
   }
@@ -518,12 +559,43 @@ const previewFolders = [
     background: var(--evenlch);
   }
 
-  .quota-legend {
+  .quota-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px;
+  }
+
+  .quota-chip {
     display: flex;
-    flex-wrap: wrap;
-    gap: 10px;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    padding: 4px 7px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
     font-size: 0.72rem;
+  }
+
+  .chip-left {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    color: var(--text);
+    font-weight: 500;
+  }
+
+  .chip-dot {
+    --l: 0.62;
+    width: 7px;
+    height: 7px;
+    border-radius: 999px;
+    background: var(--evenlch);
+    flex-shrink: 0;
+  }
+
+  .chip-val {
     color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
   }
 
   .preview-list {

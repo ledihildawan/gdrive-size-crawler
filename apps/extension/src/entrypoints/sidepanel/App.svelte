@@ -820,9 +820,14 @@
       title={`Scanned: ${quotaInfo.scannedText} · Unscanned/Other: ${quotaInfo.unscannedText} · Free: ${quotaInfo.freeText}`}
     >
       <div class="quota-row">
-        <span class="quota-lbl">Drive Storage</span>
+        <div class="quota-hero">
+          <span class="quota-lbl">Drive Storage</span>
+          {#if quotaInfo.totalBytes > 0}
+            <span class="quota-pct">{quotaInfo.pct}%</span>
+          {/if}
+        </div>
         <span class="quota-val">
-          {quotaInfo.usedText} / {quotaInfo.totalText}{#if quotaInfo.totalBytes > 0}{' '}({quotaInfo.pct}%){/if}
+          {quotaInfo.usedText} / {quotaInfo.totalText}
         </span>
       </div>
       {#if quotaInfo.totalBytes > 0}
@@ -1530,7 +1535,7 @@
   }
 
   .stat-cell {
-    padding: 7px 10px;
+    padding: 5px 10px;
     display: flex;
     flex-direction: column;
     gap: 1px;
@@ -1606,32 +1611,44 @@
   .quota-strip {
     display: flex;
     flex-direction: column;
-    gap: 5px;
-    padding: 7px 10px;
+    gap: 6px;
+    padding: 8px 10px;
     border: 1px solid var(--border);
     border-radius: var(--radius-sm);
     background: var(--surface);
   }
   .quota-row {
     display: flex;
-    align-items: center;
+    align-items: baseline;
     justify-content: space-between;
     gap: 8px;
     font-size: var(--text-xs);
+  }
+  .quota-hero {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 6px;
   }
   .quota-lbl {
     color: var(--text-muted);
     font-weight: 500;
   }
-  .quota-val {
+  .quota-pct {
+    font-size: var(--text-md);
+    font-weight: 700;
     color: var(--text);
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+  }
+  .quota-val {
+    color: var(--text-secondary);
     font-weight: 600;
     font-variant-numeric: tabular-nums;
   }
   .quota-track {
     display: flex;
-    gap: 1px;
-    height: 5px;
+    gap: 2px;
+    height: 10px;
     border-radius: 999px;
     background: var(--border);
     overflow: hidden;
