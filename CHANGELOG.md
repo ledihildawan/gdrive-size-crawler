@@ -11,6 +11,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Dashboard & Storage Charts (Treemap / Bar Chart):** Full-page Dashboard with *Top Space Hogs* visualizations to spot the largest storage consumers at a glance.
 
+## [0.11.0] - 2027-01-02
+
+Upgrades the Side Panel and landing page visual hierarchy with colored file-category icons, a Drive Storage hero percentage card, structured category breakdown rows, and Turborepo CI caching.
+
+### Added
+
+- **Colored File Category Icons & Structured Breakdown (`HugeIcon.svelte`, `FilesPanel.svelte`):** Added 7 category icons (`file-video`, `file-image`, `file-audio`, `file-archive`, `file-document`, `file-code`, `file-other`) inside `28x28px` Evenlab OKLCH-tinted badges on every file row, thickened `.cat-bar` to `10px`, and replaced wrapping category pills with a 2-column `.cat-breakdown` grid by @ledihildawan in [39f99e5](https://github.com/ledihildawan/gdrive-size-crawler/commit/39f99e5)
+
+### Changed
+
+- **Drive Storage Hero & Landing Preview (`App.svelte`, `apps/web/src/pages/index.astro`):** Added a hero percentage readout and `10px` quota track to the `Drive Storage` strip, tightened `.stat-cell` vertical padding, and updated the landing page Side Panel preview card to match by @ledihildawan in [39f99e5](https://github.com/ledihildawan/gdrive-size-crawler/commit/39f99e5)
+- **User-Friendly Docs & Turborepo CI Caching (`README.md`, `CONTRIBUTING.md`, `package.json`, `apps/web/turbo.json`, `.github/workflows/ci.yml`):** Focused `README.md` on end-user overview, extracted developer documentation into `CONTRIBUTING.md`, routed `pnpm lint` through `turbo run lint`, tracked cross-app `evenlab.css` inputs in `apps/web/turbo.json`, and enabled `.turbo` caching in CI by @ledihildawan in [b09e880](https://github.com/ledihildawan/gdrive-size-crawler/commit/b09e880), [c116909](https://github.com/ledihildawan/gdrive-size-crawler/commit/c116909), and [81636ae](https://github.com/ledihildawan/gdrive-size-crawler/commit/81636ae)
+
 ## [0.10.3] - 2027-01-02
 
 Fixes Side Panel folder navigation redirecting to `/drive/home` by aligning Drive URL base paths and verifying SPA navigation with automatic tab fallback.
