@@ -10,7 +10,7 @@
     "build": "turbo run build",
     "zip": "turbo run zip",
     "check": "turbo run check",
-    "lint": "oxlint . && pnpm lint:md",
+    "lint": "turbo run lint && pnpm lint:md",
     "lint:md": "markdownlint-cli2",
     "lint:fix": "oxlint --fix . && markdownlint-cli2 --fix",
     "prepare": "lefthook install",
